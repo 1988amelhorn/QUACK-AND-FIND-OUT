@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --ink: #1a1109;
+    --parchment: #f5e6c4;
+    --parchment-dark: #dfd0a8;
+    --wood: #6e4221;
+    --wood-dark: #452710;
+    --bill: #ff7e1a;
+    --danger: #d92b2b;
+    --gold: #f5b700;
+  }
+
+  html, body, #root {
+    width: 100%;
+    height: 100dvh;
+    min-height: 100svh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+.safe-area-pad {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.gameplay-touch-lock {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+.modal-scroll-y {
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.font-comic {
+  font-family: 'Luckiest Guy', cursive, sans-serif;
+  letter-spacing: 0.03em;
+}
+
+.font-body {
+  font-family: 'Fredoka', system-ui, sans-serif;
+}
+
+.font-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Backwoods Cartoon Mayhem ink outline & paper shadow */
+.ink-box {
+  border: 3px solid #1a1109;
+  box-shadow: 4px 4px 0px #1a1109;
+}
+
+.ink-box-sm {
+  border: 2.5px solid #1a1109;
+  box-shadow: 2.5px 2.5px 0px #1a1109;
+}
+
+.ink-btn {
+  border: 3px solid #1a1109;
+  box-shadow: 4px 4px 0px #1a1109;
+  transition: transform 90ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 90ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ink-btn:hover:not(:disabled) {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 5.5px 5.5px 0px #1a1109;
+}
+
+.ink-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0px #1a1109;
+}
+
+.comic-stroke {
+  -webkit-text-stroke: 2px #1a1109;
+  paint-order: stroke fill;
+  text-shadow: 3px 3px 0px #1a1109;
+}
+
+.comic-stroke-sm {
+  -webkit-text-stroke: 1.5px #1a1109;
+  paint-order: stroke fill;
+  text-shadow: 2px 2px 0px #1a1109;
+}
+
+.paper-bg {
+  background-color: #f4e4bf;
+  background-image:
+    radial-gradient(rgba(26, 17, 9, 0.05) 1px, transparent 1px),
+    linear-gradient(180deg, #f8ebd0 0%, #ebd6a7 100%);
+  background-size: 14px 14px, 100% 100%;
+}
+
+.wood-bg {
+  background-color: #7c4922;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(26, 17, 9, 0.08) 0px,
+    rgba(26, 17, 9, 0.08) 2px,
+    transparent 2px,
+    transparent 34px
+  ),
+  linear-gradient(180deg, #8c552b 0%, #653918 100%);
+}
+
+.halftone-overlay {
+  background-image: radial-gradient(rgba(26, 17, 9, 0.14) 1.2px, transparent 1.2px);
+  background-size: 8px 8px;
+}
+
+/* Custom scrollbar for parchment modals */
+.comic-scroll::-webkit-scrollbar {
+  width: 10px;
+}
+.comic-scroll::-webkit-scrollbar-track {
+  background: #dfd0a8;
+  border-left: 2px solid #1a1109;
+}
+.comic-scroll::-webkit-scrollbar-thumb {
+  background: #8c552b;
+  border: 2px solid #1a1109;
+}
+
+@keyframes comicPop {
+  0% { transform: scale(0.84) rotate(-2deg); opacity: 0; }
+  70% { transform: scale(1.03) rotate(0.5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+.animate-comic-pop {
+  animation: comicPop 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
