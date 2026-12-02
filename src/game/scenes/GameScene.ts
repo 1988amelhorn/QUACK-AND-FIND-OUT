@@ -2478,6 +2478,8 @@ export class GameScene extends Phaser.Scene {
 
     // Firing
     if (fireHeld) this.firePrimaryWeapon();
+    // Consume a tap once, even if released before the next game frame.
+    mob.manualFire = false;
 
     // Update Player Sprite & Visual Pose
     this.updatePlayerVisuals(dt, tSec);
