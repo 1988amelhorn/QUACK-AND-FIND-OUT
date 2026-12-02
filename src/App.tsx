@@ -332,6 +332,10 @@ export default function App() {
     GameBridge.onMenuAction(action);
   }, []);
 
+  const nextLevel = runResult?.victory && runResult.mode === 'story' && !runResult.isCampaignFinale && !lastRunCfg.practiceMode && !lastRunCfg.bossOnly
+    ? CAMPAIGN_MAPS.find((m, i) => i > 0 && CAMPAIGN_MAPS[i - 1].id === runResult.mapId && SaveManager.get().unlockedMaps.includes(m.id))
+    : undefined;
+
   const activeGameplay = inGame && !activeOverlay && !runResult && !upgradeChoices && !bossIntro && !storyScene && !showTutorial;
 
   return (
@@ -540,6 +544,12 @@ export default function App() {
         <EndScreenModal
           result={runResult}
           onRetry={() => launchRunDirect(lastRunCfg)}
+          onNextLevel={nextLevel ? () => {
+            GameBridge.resetMobileInput();
+            setRunResult(null);
+            setHud(null);
+            launchRunWithStory({ mapId: nextLevel.id, mode: 'story', difficulty: lastRunCfg.difficulty });
+          } : undefined}
           onReturnToCabin={returnToCabin}
         />
       )}
