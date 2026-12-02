@@ -510,6 +510,16 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         }
       }
 
+      // Extra biome landmarks between existing props, without affecting collision or RNG.
+      if (chunkIdx > 1 && !nearMiniboss && segW >= 720) {
+        scenery.push({
+          x: cursorX + segW * 0.48,
+          y: segTopY,
+          kind: biomeProps[(chunkIdx * 3 + lvlNum + 1) % biomeProps.length],
+          scale: 0.72 + (chunkIdx % 3) * 0.12,
+        });
+      }
+
       // Optional elevated collectible routes reward exploration rather than rushing.
       if (!nearMiniboss && chunkIdx > 1 && chunkIdx % 4 === 0) {
         const shelfX = cursorX + segW * 0.62;
