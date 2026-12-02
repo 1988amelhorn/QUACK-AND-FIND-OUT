@@ -1796,6 +1796,7 @@ export class GameScene extends Phaser.Scene {
     if (b.hp <= 0) {
       b.state = 'defeated';
       SoundEngine.playExplosion(true);
+      SoundEngine.playVictory();
       this.bossesKilled += 1;
       this.score += b.isMiniboss ? 1200 : 3500;
       this.breadRun += b.def.rewardBread;
@@ -3156,6 +3157,7 @@ export class GameScene extends Phaser.Scene {
           const stompDmg = isArmored && !wasPound
             ? Math.max(e.maxHp * 0.55, 58 + this.stompCombo * 14) * this.dmgMult
             : Math.max(e.maxHp + 8, 65 + this.stompCombo * 14) * this.dmgMult;
+          SoundEngine.playStomp();
           this.damageEnemy(e, stompDmg, true);
           this.spawnPopupText(e.x, e.y - 48, `STOMP x${this.stompCombo}!`, '#facc15');
         } else {
