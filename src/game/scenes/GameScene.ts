@@ -1770,7 +1770,7 @@ export class GameScene extends Phaser.Scene {
   private damageBoss(rawDmg: number): void {
     const b = this.activeBoss;
     if (!b || b.state === 'defeated') return;
-    const dmg = Math.max(1, Math.round(rawDmg));
+    const dmg = Math.max(1, Math.round(rawDmg * (b.state === 'stunned' ? 1.35 : 1)));
     b.hp -= dmg;
     this.maxDamageHit = Math.max(this.maxDamageHit, dmg);
 
@@ -1786,6 +1786,9 @@ export class GameScene extends Phaser.Scene {
     const nextPhase = Math.min(b.totalPhases, Math.floor((1 - hpRatio) * b.totalPhases) + 1);
     if (nextPhase > b.phase) {
       b.phase = nextPhase;
+      if (b.hp > 0) {
+        b.attackCd = Math.max(b.attackCd, 1.2);
+      }
       this.showBanner(`${b.def.name} · PHASE ${b.phase}!`, 2.2);
       SoundEngine.playWarning();
     }
@@ -3295,7 +3298,7 @@ export class GameScene extends Phaser.Scene {
       showTelegraph('! ATTACK !', '#facc15');
     }
 
-    if (b.attackCd <= 0 && b.state !== 'gulp_suck') {
+    if (b.attackCd <= 0 && b.state !== 'gulp_suck' && b.state !== 'stunned' && b.telegraphType !== 'gulp') {
       if (b.telegraphType === 'projectile') clearTelegraph();
       const cdBase = b.def.id === 'the_final_boss' && b.phase >= 4 ? 1.0 : 1.95;
       b.attackCd = (cdBase * diff.attackCooldownMult) / (1 + (b.phase - 1) * 0.1);
@@ -3313,16 +3316,18 @@ export class GameScene extends Phaser.Scene {
                 ? 'proj_tomato'
                 : 'proj_enemy';
 
-      const count = b.phase >= 3 ? 3 : 2;
-      const aim = Math.atan2(this.py - 30 - (b.y - 54), this.px - b.x);
+      const style = b.def.style;
+      const count = style === 'diane' ? (b.phase >= 3 ? 5 : 3) : style === 'the_legend' ? 1 : b.phase >= 3 ? 3 : 2;
+      const aim = style === 'the_legend' ? (this.px >= b.x ? 0 : Math.PI) : Math.atan2(this.py - 30 - (b.y - 54), this.px - b.x);
       for (let i = 0; i < count; i++) {
-        const offset = (i - (count - 1) / 2) * 0.25;
-        const pSpd = 320 + b.phase * 36;
+        const offset = (i - (count - 1) / 2) * (style === 'diane' ? 0.36 : 0.25);
+        const pSpd = (style === 'the_legend' ? 470 : style === 'sandwich_supreme' ? 245 : 320) + b.phase * 36;
         this.spawnProjectile({
           x: b.x,
           y: b.y - 54,
           vx: Math.cos(aim + offset) * pSpd,
-          vy: Math.sin(aim + offset) * pSpd,
+          vy: style === 'sandwich_supreme' ? -230 - i * 35 : Math.sin(aim + offset) * pSpd,
+          gravity: style === 'sandwich_supreme' ? 440 : 0,
           damage: b.def.damage * 0.85,
           fromPlayer: false,
           radius: 12,
@@ -3341,7 +3346,13 @@ export class GameScene extends Phaser.Scene {
         this.spawnEnemy('goose', sx, b.y, b.arenaLeft + 40, b.arenaRight - 40, false, undefined, true);
       }
     } else if (b.stateTimer <= 0 && b.state !== 'chase') {
-      b.state = 'chase';
+      if (b.state === 'attack' || b.state === 'rage') {
+        b.state = 'stunned';
+        b.stateTimer = 0.45;
+        b.attackCd = Math.max(b.attackCd, 0.65);
+      } else {
+        b.state = 'chase';
+      }
       b.isSwallowing = false;
     }
 
