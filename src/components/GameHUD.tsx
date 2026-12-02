@@ -167,7 +167,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
           style={{ transform: `scale(${hudScale})`, transformOrigin: 'top left' }}
         >
           <div className="relative shrink-0 rounded-full border-3 border-[#140d07] bg-[#1e293b] p-0.5 shadow-md">
-            <CartoonPortrait kind="quack_norris" size={compactScreen ? 44 : 56} />
+            <CartoonPortrait kind="quack_norris" size={compactScreen ? 32 : 56} />
             <span className="absolute -bottom-1 -right-1 rounded-md border-2 border-[#140d07] bg-[#facc15] px-1 font-num text-[10px] font-black text-[#140d07]">
               L{hud.level}
             </span>
@@ -202,15 +202,14 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
             </div>
 
             {/* Vivid Lime Health Bar */}
-            <div className="h-3.5 sm:h-4 w-32 sm:w-44 overflow-hidden rounded-full border-2 border-[#140d07] bg-[#291a0d] shadow-inner">
+            <div className="h-3.5 sm:h-4 w-24 sm:w-44 overflow-hidden rounded-full border-2 border-[#140d07] bg-[#291a0d] shadow-inner">
               <div
                 className="h-full bg-gradient-to-r from-[#65a30d] via-[#84cc16] to-[#bef264] transition-all duration-100"
                 style={{ width: `${hpPct}%` }}
               />
             </div>
 
-            {/* Brass Bullets + Ammo / Reserve + Compact Active Weapon Switcher */}
-            <div className="flex flex-wrap items-center gap-1.5">
+            {!isTouchDevice && (            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onPointerDown={(e) => {
                   e.preventDefault();
@@ -256,6 +255,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
               </button>
             </div>
 
+)}
             {/* Active Power-Up Timers */}
             {hud.activePowerUps.length > 0 && !settings.minimalHud && (
               <div className="flex flex-wrap items-center gap-1 pt-0.5">
@@ -419,6 +419,58 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
         </div>
       )}
 
+      {isTouchDevice && (
+        <div className="absolute bottom-[92px] right-2 flex max-w-[45vw] justify-end" style={{ opacity: hudOpacity, transform: 'scale(0.85)', transformOrigin: 'bottom right' }}>
+            {/* Brass Bullets + Ammo / Reserve + Compact Active Weapon Switcher */}
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+              <button
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  GameBridge.triggerReloadInPhaser();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#1c140e]/90 px-2 py-0.5 text-white shadow active:scale-95"
+                title="Reload (R)"
+              >
+                <span className="inline-flex gap-0.5">
+                  {[0, 1, 2].map((b) => (
+                    <span
+                      key={b}
+                      className="inline-block h-3 w-1.5 rounded-t-sm border border-[#140d07] bg-[#facc15]"
+                    />
+                  ))}
+                </span>
+                <span className="font-num text-xs sm:text-sm font-black tabular-nums">
+                  {hud.reloading
+                    ? `RLD ${Math.round(hud.reloadProgress * 100)}%`
+                    : `${hud.ammo} / ${hud.reserveAmmo}`}
+                </span>
+                <RotateCw className="h-3 w-3 text-[#facc15]" />
+              </button>
+
+              <button
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  GameBridge.cycleWeaponInPhaser();
+                }}
+                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#291a0d]/90 px-2 py-0.5 text-[#fef3c7] shadow active:scale-95 hover:border-[#facc15]"
+                title="Tap to Switch Weapon (1-5 / Tab)"
+              >
+                {renderWeaponGlyph(activeSlot)}
+                <div className="flex flex-col items-start leading-none">
+                  <span className="max-w-[90px] truncate font-comic text-[10px] sm:text-xs text-[#fef08a]">
+                    {hud.weaponName}
+                  </span>
+                  <span className="font-num text-[9px] font-bold text-[#fde68a]/85">
+                    {hud.activeWeaponIdx + 1}/{Math.max(1, hud.unlockedWeapons.length)} SWAP
+                  </span>
+                </div>
+                {hud.weaponEvolved && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />}
+              </button>
+            </div>
+
+
+        </div>
+      )}
       {/* BOTTOM CONTROLS (Clear Center View — Oversized 5-Slot Weapon Belt Removed) */}
       <div
         className={`flex items-end justify-between gap-2 ${isTouchDevice && leftHanded ? 'flex-row-reverse' : ''}`}
