@@ -2460,7 +2460,7 @@ export class GameScene extends Phaser.Scene {
 
       // Bottom pit rescue
       if (this.py > this.level.worldHeight - 10) {
-        this.hurtPlayer(25);
+        this.hurtPlayer(45);
         if (!this.runEnded) {
           this.px = this.respawnX;
           this.py = this.respawnY - 24;
@@ -3119,7 +3119,7 @@ export class GameScene extends Phaser.Scene {
       const dx = Math.abs(this.px - e.x);
       const dy = this.py - (e.y - 24);
       if (dx < e.radius + 24 && Math.abs(dy) < e.radius + 26) {
-        const isStomp = (this.pvy > -35 || this.groundPounding) && this.py <= e.y - 4;
+        const isStomp = !this.grounded && (this.pvy > 45 || this.groundPounding) && this.py <= e.y - 4;
         if (isStomp) {
           this.stompCombo += 1;
           this.comboTimer = 3.5;
