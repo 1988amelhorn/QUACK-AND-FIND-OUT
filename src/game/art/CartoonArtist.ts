@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTERS, RACCOON_REVENGE_CHAR } from '../data/characters';
+import { CHARACTERS, CHARACTERS_BY_ID, RACCOON_REVENGE_CHAR } from '../data/characters';
 import { BOSSES, ENEMIES } from '../data/enemies';
 import { BossDef, DuckCharacterDef, EnemySpecies } from '../types';
 import { generateSideScrollTextures, regenerateSideScrollCharacter } from './SideScrollArtist';
@@ -16,10 +16,14 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, ctx];
 }
 
-function inkCircle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string, lineWidth = 3.2) {
+function toCss(c: string | number): string {
+  return typeof c === 'number' ? `#${(c & 0xffffff).toString(16).padStart(6, '0')}` : c;
+}
+
+function inkCircle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, fill: string | number, lineWidth = 3.2) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
+  ctx.fillStyle = toCss(fill);
   ctx.fill();
   ctx.lineWidth = lineWidth;
   ctx.strokeStyle = INK;
@@ -32,13 +36,13 @@ function inkEllipse(
   y: number,
   rx: number,
   ry: number,
-  fill: string,
+  fill: string | number,
   rot = 0,
   lineWidth = 3.2
 ) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
+  ctx.fillStyle = toCss(fill);
   ctx.fill();
   ctx.lineWidth = lineWidth;
   ctx.strokeStyle = INK;
@@ -50,7 +54,7 @@ export function drawDuckToContext(
   char: DuckCharacterDef,
   frame: number,
   state: 'normal' | 'hurt' | 'rage' = 'normal',
-  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null }
+  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null; skin?: string | null }
 ): void {
   const cx = 48;
   const cy = 50;
@@ -80,6 +84,12 @@ export function drawDuckToContext(
     return;
   }
 
+  const skin = equippedCosmetics?.skin ?? null;
+  let featherColor = char.primaryColor;
+  if (skin === 'skin_golden_pete') featherColor = '#fef08a';
+  else if (skin === 'skin_ninja_pete') featherColor = '#1e1b4b';
+  else if (skin === 'skin_robotic_pete') featherColor = '#cbd5e1';
+
   // Oversized webbed feet
   inkEllipse(ctx, cx - 10, cy + 24 + footSwing, 9, 5.5, '#ff7e1a', -0.2);
   inkEllipse(ctx, cx + 10, cy + 24 - footSwing, 9, 5.5, '#ff7e1a', 0.2);
@@ -91,14 +101,17 @@ export function drawDuckToContext(
   ctx.lineTo(cx - 24, cy + 8 + waddleY);
   ctx.lineTo(cx - 31, cy + 14 + waddleY);
   ctx.closePath();
-  ctx.fillStyle = char.primaryColor;
+  ctx.fillStyle = featherColor;
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = INK;
   ctx.stroke();
 
   // Body (rounded cartoon torso)
-  let bodyColor = char.primaryColor;
+  let bodyColor = featherColor;
+  if (skin === 'skin_king_duck') bodyColor = '#7e22ce';
+  if (skin === 'skin_cowboy_pete') bodyColor = '#92400e';
+  if (skin === 'skin_rambo_pete') bodyColor = '#365314';
   if (equippedCosmetics?.outfit === 'outfit_camo') bodyColor = '#4d7c0f';
   if (equippedCosmetics?.outfit === 'outfit_tux' || equippedCosmetics?.outfit === 'outfit_sandwich_king') bodyColor = '#1f2937';
   if (equippedCosmetics?.outfit === 'outfit_employee') bodyColor = '#18181b';
@@ -152,11 +165,11 @@ export function drawDuckToContext(
   }
 
   // Wing
-  inkEllipse(ctx, cx - 12, cy + 9 + waddleY, 7, 11, char.primaryColor, 0.35, 2.8);
+  inkEllipse(ctx, cx - 12, cy + 9 + waddleY, 7, 11, featherColor, 0.35, 2.8);
 
   // Oversized head
   const headY = char.id === 'canadian_goose' ? cy - 18 + waddleY : cy - 12 + waddleY;
-  const headColor = char.id === 'canadian_goose' ? '#1c1917' : char.primaryColor;
+  const headColor = char.id === 'canadian_goose' ? '#1c1917' : featherColor;
   inkCircle(ctx, cx, headY, 17, headColor, 3.4);
 
   // Messy tuft feathers on head
@@ -187,7 +200,15 @@ export function drawDuckToContext(
   }
 
   // Headband / hat
-  const hat = equippedCosmetics?.hat ?? char.hatStyle;
+  const hat =
+    equippedCosmetics?.hat ??
+    (skin === 'skin_king_duck'
+      ? 'hat_crown'
+      : skin === 'skin_cowboy_pete'
+        ? 'hat_cowboy'
+        : skin === 'skin_rambo_pete' || skin === 'skin_ninja_pete'
+          ? 'hat_red_bandana'
+          : char.hatStyle);
   if (equippedCosmetics?.outfit === 'outfit_sandwich_king' && !equippedCosmetics?.hat) {
     // Toasted bread slice balanced on head
     ctx.fillStyle = '#b45309';
@@ -199,7 +220,7 @@ export function drawDuckToContext(
     ctx.fillRect(cx - 12, headY - 23, 24, 9);
   }
   if (hat === 'bandana' || hat === 'rambo_bandana' || hat === 'hat_red_bandana') {
-    ctx.fillStyle = char.accentColor;
+    ctx.fillStyle = toCss(char.accentColor);
     ctx.fillRect(cx - 17, headY - 11, 34, 7);
     ctx.lineWidth = 2.6;
     ctx.strokeStyle = INK;
@@ -210,7 +231,7 @@ export function drawDuckToContext(
     ctx.lineTo(cx - 29, headY - 14 + (frame % 2) * 3);
     ctx.lineTo(cx - 26, headY - 4 + (frame % 2) * 2);
     ctx.closePath();
-    ctx.fillStyle = char.accentColor;
+    ctx.fillStyle = toCss(char.accentColor);
     ctx.fill();
     ctx.stroke();
   } else if (hat === 'hat_pink_visor') {
@@ -344,7 +365,7 @@ function drawEnemyToContext(ctx: CanvasRenderingContext2D, species: EnemySpecies
       ctx.lineTo(cx + 5, cy - 20 + bob);
       ctx.lineTo(cx + 16, cy - 27 + bob);
       ctx.lineTo(cx + 13, cy - 16 + bob);
-      ctx.fillStyle = def.color;
+      ctx.fillStyle = toCss(def.color);
       ctx.fill();
       ctx.lineWidth = 2.8;
       ctx.strokeStyle = INK;
@@ -893,9 +914,9 @@ function drawBossToContext(
 export function regenerateCharacterTextures(
   scene: Phaser.Scene,
   charId: string,
-  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null }
+  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null; skin?: string | null }
 ): void {
-  const char = CHARACTERS.find((c) => c.id === charId);
+  const char = CHARACTERS_BY_ID[charId] ?? CHARACTERS.find((c) => c.id === charId);
   if (!char) return;
   const states: Array<{ keySuffix: string; frame: number; state: 'normal' | 'hurt' | 'rage' }> = [
     { keySuffix: '0', frame: 0, state: 'normal' },
@@ -914,7 +935,7 @@ export function regenerateCharacterTextures(
     drawDuckToContext(ctx, char, frame, state, equippedCosmetics);
     scene.textures.addCanvas(key, c);
   });
-  regenerateSideScrollCharacter(scene, charId, equippedCosmetics);
+  regenerateSideScrollCharacter(scene, char.id, equippedCosmetics);
 }
 
 export function generateAllPhaserTextures(scene: Phaser.Scene, onProgress?: (pct: number) => void): void {

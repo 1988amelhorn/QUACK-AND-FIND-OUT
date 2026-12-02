@@ -61,7 +61,7 @@ export const BossGalleryModal: React.FC<Props> = ({ onClose, onChallengeBoss }) 
               group === 'featured' ? 'bg-[#ff7e1a] text-[#1a1109]' : 'bg-[#fef3c7] text-[#452710]'
             }`}
           >
-            4 FEATURED BOSSES (LEVELS 1-4)
+            10 CAMPAIGN BOSSES (WORLDS 1-10)
           </button>
           <button
             onClick={() => {
@@ -97,7 +97,7 @@ export const BossGalleryModal: React.FC<Props> = ({ onClose, onChallengeBoss }) 
                         <CartoonPortrait kind={boss.style} size={108} />
                         {boss.featuredLevel && (
                           <span className="absolute -left-2 -top-2 rounded-lg border-2 border-[#1a1109] bg-[#facc15] px-2 py-0.5 font-comic text-xs text-[#1a1109]">
-                            LVL {boss.featuredLevel}
+                            WORLD {boss.featuredLevel}
                           </span>
                         )}
                       </div>

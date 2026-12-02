@@ -1,296 +1,192 @@
-import { GameModeId, RandomEventDef, StorySceneDef } from '../types';
+import { StorySceneDef } from '../types';
 
-export const GAME_MODES: { id: GameModeId; name: string }[] = [
-  { id: 'story', name: 'Story Mode' },
-  { id: 'endless', name: 'Endless Survival' },
-  { id: 'boss_rush', name: 'Boss Rush' },
-  { id: 'protect_nest', name: 'Protect the Nest' },
-  { id: 'one_duck_army', name: 'One Duck Army' },
-  { id: 'daily_challenge', name: 'Daily Quack Challenge' },
-  { id: 'raccoon_revenge', name: 'Raccoon Revenge' },
-  { id: 'chaos', name: 'Chaos Mode' },
-];
+export interface StorySceneLine {
+  speaker: string;
+  line: string;
+}
 
-export const COMBAT_QUIPS: string[] = [
-  'You picked the wrong pond.',
-  'I’m all out of breadcrumbs.',
-  'Quack around and find out.',
-  'Nobody touches my ducklings.',
-  'That’s one way to take out the trash.',
-  'I woke up and chose quack.',
-  'This pond ain’t big enough for the both of us.',
-  'You just got ducked up.',
-  'Say hello to my little bill!',
-  'No bread, no mercy.',
-  'Keep the change, trash panda!',
-  'I’m an ordinary duck with extraordinary firepower.',
-  'Waddle away while you still can!',
-  'Order up: one knuckle sandwich on rye.',
-];
-
-export const LOADING_TIPS: string[] = [
-  'Tip: Raccoons will literally steal your dropped ammo if you let them!',
-  'Tip: Shoot cracked walls to uncover hidden rooms, golden ducks, and the underground casino.',
-  'Tip: Dodge rolling grants brief invulnerability—even through boss lasers.',
-  'Tip: Snakes love hiding in tall grass. Shoot the grass or dive right past!',
-  'Tip: Spending too long swimming in deep water attracts giant hungry fish.',
-  'Tip: Pair weapons with matching upgrade tags to EVOLVE them mid-run!',
-  'Tip: Never trust a suspicious goose. Especially if it wears sunglasses.',
-  'Tip: Breaking trash cans sometimes yields rare bread—and sometimes angry raccoons.',
-  'Tip: Press Q whenever your feathers feel threatened.',
-  'Tip: Dodge-roll out of The Legend’s uppercut lane, Diane’s runaway carts, and Josh, the Throat GOAT’s Mega Gulp vacuum!',
-  'Tip: Bait Josh, the Throat GOAT into charging into an arena wall to stun him!',
-  'Fact: Pete doesn’t sleep. He floats menacingly on the pond.',
-];
-
-export const DEATH_TITLES: { title: string; subtitle: string }[] = [
-  { title: 'YOU HAVE BEEN DUCKED', subtitle: 'The raccoons celebrated by eating Pete’s emergency bagel.' },
-  { title: 'REST IN POND', subtitle: 'Your snowy white Pekin feathers floated into the sunset.' },
-  { title: 'THE TRASH WON THIS ROUND', subtitle: 'Don Raccoone sent his regards and a slightly chewed boot.' },
-  { title: 'YOUR BREAD HAS BEEN REVOKED', subtitle: 'No sourdough for fallen Pekins. Time to reload!' },
-  { title: 'FEATHER DOWN', subtitle: 'Someone call pond dispatch—Pete needs a nap.' },
-  { title: 'QUACK IN PEACE', subtitle: 'At least Pete took half the raccoon syndicate with him.' },
-];
-
-export const RANDOM_EVENTS: RandomEventDef[] = [
-  { id: 'bread_rain', title: 'BREAD RAIN!', announcement: 'A bakery blimp exploded! Bread is raining from the sky!', durationMs: 12000 },
-  { id: 'tornado', title: 'POND TORNADO!', announcement: 'A cartoon twister is sweeping across the battlefield!', durationMs: 11000 },
-  { id: 'giant_goose', title: 'ROGUE MEGA-GOOSE!', announcement: 'A giant angry goose showed up and is attacking EVERYTHING!', durationMs: 14000 },
-  { id: 'bank_robbery', title: 'RACCOON HEIST!', announcement: 'Bandit raccoons are fleeing with bags of shiny coins—blast them!', durationMs: 13000 },
-  { id: 'ice_cream_truck', title: 'ICE CREAM TRUCK!', announcement: 'Ding-a-ling! A mystery ice cream truck dropped rare loot crates!', durationMs: 10000 },
-  { id: 'ufo_abduction', title: 'DUCK UFO INVASION!', announcement: 'A duck-shaped saucer is abducting random predators!', durationMs: 10000 },
-  { id: 'mini_enemies', title: 'HONEY I SHRUNK THE TRASH!', announcement: 'All enemies temporarily shrank to hilarious miniature sizes!', durationMs: 12000 },
-  { id: 'merchant', title: 'MYSTERIOUS MERCHANT!', announcement: 'A trenchcoat beaver opened a pop-up black-market stand nearby!', durationMs: 18000 },
-  { id: 'pond_flood', title: 'FLASH FLOOD!', announcement: 'The pond overflowed! High water slows predators—watch for fish!', durationMs: 13000 },
-  { id: 'blackout', title: 'SUDDEN BLACKOUT!', announcement: 'Who turned out the sun?! Flashlight mode engaged!', durationMs: 11000 },
-  { id: 'meteor', title: 'BREAD METEOR!', announcement: 'A blazing crouton meteor just slammed into the map!', durationMs: 7000 },
-  { id: 'fisherman', title: 'ANGRY FISHERMAN!', announcement: 'Old Man Chuck is casting giant hooks everywhere! Watch out!', durationMs: 13000 },
-  { id: 'rubber_army', title: 'RUBBER DUCK INVASION!', announcement: 'Friendly squeaky rubber ducks are bouncing across the arena!', durationMs: 12000 },
-  { id: 'fish_weapons', title: 'FISH AMMO GLITCH!', announcement: 'Every weapon temporarily fires slapping pond trout!', durationMs: 11000 },
-  { id: 'raccoon_parade', title: 'RACCOON PARADE!', announcement: 'A full marching band of trash pandas unexpectedly marched in!', durationMs: 12000 },
-];
+export const MAP_STORY_INTROS: Record<string, StorySceneLine[]> = {
+  world_1_industrial: [
+    { speaker: 'Pete (White Pekin)', line: 'Ten worlds of chaos, locked gates, and kidnapped ducklings. Time to lock and load.' },
+    { speaker: 'The Pink Menace', line: 'Turn back, feathers! My steam wrench bends ducks into pretzels!' },
+  ],
+  world_2_mutant_farm: [
+    { speaker: 'Captain Carrot', line: 'From the deep dark roots I rise! Eat your veggies before they stomp you!' },
+  ],
+  world_3_neon_city: [
+    { speaker: 'The Neon Overlord', line: 'Welcome to Neon City. My hover-chair drones have you locked on.' },
+  ],
+  world_4_desert_canyon: [
+    { speaker: 'The Canyon Outlaw', line: 'Two six-shooters, red rock dust, and zero mercy for waterfowl!' },
+  ],
+  world_5_golden_casino: [
+    { speaker: 'The Legend', line: 'Step into the Golden Casino ring, Pete! Let’s see if your beak can take a haymaker!' },
+  ],
+  world_6_purple_mountain: [
+    { speaker: 'The Lavender Lunatic', line: 'I was comfy in my blanket on the recliner until you marched up my mountain.' },
+  ],
+  world_7_turbo_speedway: [
+    { speaker: 'The Drift Queen', line: 'Checkered flag drops NOW! Try dodging a turbo drift at 120 miles an hour!' },
+  ],
+  world_8_duck_sanctuary: [
+    { speaker: 'The Pond Guardian', line: 'Every gosling in pink visors answers to ME. Stay off the grass!' },
+  ],
+  world_9_secret_lab: [
+    { speaker: 'Professor Four', line: 'My four-armed bunny-mech is 400% more advanced than your bread cannon!' },
+  ],
+  world_10_trailer_park: [
+    { speaker: 'The Final Boss', line: 'You ducked around across ten worlds. Now step inside my kitchen and find out.' },
+  ],
+};
 
 export const STORY_SCENES: StorySceneDef[] = [
   {
-    id: 'intro_boxing',
-    triggerMapId: 'backyard_boxing',
-    title: 'Level 1: The Raccoon Run',
+    id: 'story_world_1',
+    title: 'OPERATION: BREAD STORM',
+    triggerMapId: 'world_1_industrial',
     panels: [
       {
-        speaker: 'Pete (White Pekin Duck)',
+        speaker: 'PETE (White Pekin Duck)',
         portrait: 'quack_norris',
-        mood: 'angry',
-        text: 'Sunset on the farm, raccoons in the barn, gators under the bridge—and they hired a backyard boxer to guard my stolen sourdough?!',
-        bgTheme: '#ef4444',
+        text: 'The Trash Syndicate locked our ducklings across 10 chaotic worlds! Grab the pump shotgun and move out!',
+        bgTheme: '#fef3c7',
       },
+      {
+        speaker: 'THE PINK MENACE',
+        portrait: 'the_pink_menace',
+        text: 'Union rules say NO DUCKS on the foundry catwalks! Turn around or get wrenched!',
+        bgTheme: '#fce7f3',
+      },
+    ],
+  },
+  {
+    id: 'story_world_5',
+    title: 'CASINO RING SHOWDOWN',
+    triggerMapId: 'world_5_golden_casino',
+    panels: [
       {
         speaker: 'THE LEGEND',
         portrait: 'the_legend',
-        mood: 'smug',
-        text: "Step across that bridge, little duck! YOU'RE ABOUT TO GET QUACKED!",
-        bgTheme: '#b45309',
+        text: 'Welcome to the Golden Casino Ring, duck! Hope your feathers are ready for heavyweight haymakers!',
+        bgTheme: '#fef08a',
       },
     ],
   },
   {
-    id: 'intro_dollar',
-    triggerMapId: 'dollar_disaster',
-    title: 'Level 2: Swamp of No Return',
+    id: 'story_world_10',
+    title: 'THE FINAL RECKONING',
+    triggerMapId: 'world_10_trailer_park',
     panels: [
       {
-        speaker: 'DIANE: THE DISCOUNT DESTROYER',
-        portrait: 'diane',
-        mood: 'angry',
-        text: 'Bayou Clearance Outpost policy says NO DUCKS, NO OUTSIDE BREAD, AND NO REFUNDS ON THIS BEATDOWN!',
-        bgTheme: '#06b6d4',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'heroic',
-        text: 'Check the swamp boardwalk—I brought half-off duck-buckshot.',
-        bgTheme: '#1e293b',
-      },
-    ],
-  },
-  {
-    id: 'intro_smoothie',
-    triggerMapId: 'smoothie_apocalypse',
-    title: 'Level 3: Trash Panda Territory',
-    panels: [
-      {
-        speaker: 'Josh, the Throat GOAT',
-        portrait: 'throat_goat_josh',
-        mood: 'smug',
-        text: "Welcome to Trash Panda Territory! YOU'RE ABOUT TO FIND OUT WHY THEY CALL ME THE GOAT!",
-        bgTheme: '#ec4899',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'shocked',
-        text: 'Wait—did that smoothie-apron goat on the neon rooftop just try to inhale an entire dumpster?! Stay back!!',
-        bgTheme: '#7c3aed',
-      },
-    ],
-  },
-  {
-    id: 'intro_bread_kingdom',
-    triggerMapId: 'bread_kingdom',
-    title: 'Level 4: The Final Quackdown',
-    panels: [
-      {
-        speaker: 'THE SANDWICH SUPREME',
-        portrait: 'sandwich_supreme',
-        mood: 'evil',
-        text: 'Inside this snowy mountain bunker, every stolen bagel and baguette belongs to my deli empire! I AM THE ULTIMATE MEAL DEAL!',
-        bgTheme: '#f59e0b',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'heroic',
-        text: 'Nobody puts a slice of toast on their head and bosses around a white Pekin duck. Order up!',
-        bgTheme: '#dc2626',
-      },
-    ],
-  },
-  {
-    id: 'intro_pond',
-    triggerMapId: 'peaceful_pond',
-    title: 'Chapter 1: Bread Theft at Sunset',
-    panels: [
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'heroic',
-        text: 'Ah... Tuesday at Peaceful Pond. Warm water, fresh sourdough, and three adorable ducklings.',
-        bgTheme: '#38bdf8',
-      },
-      {
-        speaker: 'Don Raccoone',
-        portrait: 'don_raccoone',
-        mood: 'smug',
-        text: 'Nice loaf ya got there, Pekin-boy. The Trash Syndicate owns this pond now. Grab the kids and the carbs, boys!',
-        bgTheme: '#451a03',
-      },
-      {
-        speaker: 'Duckling #2',
-        portrait: 'duckling',
-        mood: 'shocked',
-        text: 'HELP PAPA PETE! They smelled like old sardines and drywall!!',
-        bgTheme: '#7c2d12',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'angry',
-        text: '*kicks open secret trapdoor under his lily pad revealing 400 crates of pond artillery* ...I woke up and chose quack.',
-        bgTheme: '#dc2626',
-      },
-    ],
-  },
-  {
-    id: 'twist_sewer',
-    triggerMapId: 'sewer_syndicate',
-    title: 'Plot Twist: The Syndicate Blueprints',
-    panels: [
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'shocked',
-        text: 'Wait a minute... these sewer blueprints aren’t just for stealing picnic baskets.',
-        bgTheme: '#15803d',
-      },
-      {
-        speaker: 'Professor Quack',
-        portrait: 'professor',
-        mood: 'shocked',
-        text: 'Pete! Look at the stamp! The raccoons are funding UFO mutant labs at Area 51/2 with stolen artisanal ciabatta!',
-        bgTheme: '#4c1d95',
-      },
-      {
-        speaker: 'Suspicious Goose',
-        portrait: 'goose',
-        mood: 'evil',
-        text: '*walks past slowly wearing a fake mustache* ...Honk. Nothing to see here. Definitely not pulling the strings.',
-        bgTheme: '#1f2937',
-      },
-    ],
-  },
-  {
-    id: 'climax_kingdom',
-    triggerMapId: 'trash_kingdom',
-    title: 'Final Chapter: The Fortress of Garbage',
-    panels: [
-      {
-        speaker: 'King Garbageon',
-        portrait: 'trash_king',
-        mood: 'evil',
-        text: 'Ten maps. Thousands of my finest garbage goons. All for one crusty white Pekin duck?!',
-        bgTheme: '#7f1d1d',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
-        portrait: 'quack_norris',
-        mood: 'angry',
-        text: 'You took my ducklings. You took my sourdough. And frankly, your interior decorating is garbage.',
-        bgTheme: '#b45309',
+        speaker: 'THE FINAL BOSS',
+        portrait: 'the_final_boss',
+        text: 'You ducked around across ten whole worlds, Pete. Step into my kitchen and find out!',
+        bgTheme: '#e2e8f0',
       },
     ],
   },
   {
     id: 'ending_standard',
-    title: 'Victory at The Trash Kingdom!',
+    title: 'YOU DUCKED AROUND. THEY FOUND OUT.',
+    triggerMapId: 'ending_standard',
     panels: [
       {
-        speaker: 'Pete (White Pekin Duck)',
+        speaker: 'PETE & THE FLOCK',
         portrait: 'quack_norris',
-        mood: 'heroic',
-        text: 'King Garbageon is toast. The ducklings are safe. Wait... where’s the rest of the stolen bread?',
-        bgTheme: '#2563eb',
-      },
-      {
-        speaker: 'Duckling #1',
-        portrait: 'duckling',
-        mood: 'heroic',
-        text: 'Papa Pete! Look up! That suspicious goose is flying away in a bread-powered rocket!!',
-        bgTheme: '#0f172a',
-      },
-      {
-        speaker: 'Narrator',
-        portrait: 'goose',
-        mood: 'evil',
-        text: 'Rescue ALL ducklings across the world map to unlock the TRUE SECRET ENDING... and New Game Plus!',
-        bgTheme: '#f59e0b',
+        text: 'With The Final Boss buried in flying toasters, every last duckling returns safely to the sunlit woodland pond!',
+        bgTheme: '#bbf7d0',
       },
     ],
   },
   {
     id: 'ending_true_secret',
-    title: 'TRUE ENDING: The Goose Conspiracy Unmasked!',
+    title: 'TRUE GOLDEN POND ENDING',
+    triggerMapId: 'ending_true_secret',
     panels: [
       {
-        speaker: 'Suspicious Goose',
-        portrait: 'goose',
-        mood: 'shocked',
-        text: 'NO! You rescued EVERY SINGLE DUCKLING?! My sourdough death-star was 99% baked!!',
-        bgTheme: '#7c3aed',
-      },
-      {
-        speaker: 'Pete (White Pekin Duck)',
+        speaker: 'KING PETE',
         portrait: 'quack_norris',
-        mood: 'heroic',
-        text: 'Nobody out-quacks a white Pekin dad with a belt full of rubber duck grenades. Pond’s closed, pal.',
-        bgTheme: '#16a34a',
-      },
-      {
-        speaker: 'All Ducklings',
-        portrait: 'duckling',
-        mood: 'heroic',
-        text: 'QUACK! QUACK! QUACK! (The pond shines brighter than ever—New Game Plus & Canadian Goose unlocked!)',
-        bgTheme: '#eab308',
+        text: 'Every Golden Egg collected, every secret unearthed, and all 10 worlds liberated! Long live the Pond!',
+        bgTheme: '#fef08a',
       },
     ],
   },
 ];
+
+export const GAME_MODES: { id: string; name: string; desc: string }[] = [
+  { id: 'story', name: 'Story Campaign', desc: '10 escalating worlds, minibosses & finale' },
+  { id: 'endless', name: 'Endless Pond', desc: 'Survive infinite escalating predator waves' },
+  { id: 'boss_rush', name: 'Boss Rush', desc: 'Face iconic bosses back-to-back' },
+  { id: 'protect_nest', name: 'Protect the Nest', desc: 'Defend the central nest from raccoon sieges' },
+  { id: 'one_duck_army', name: 'One Duck Army', desc: 'Heavy elite waves & turbocharged loot' },
+  { id: 'daily_challenge', name: 'Daily Challenge', desc: 'Daily seeded chaos mission' },
+  { id: 'raccoon_revenge', name: 'Raccoon Revenge', desc: 'Play as Bandit Rocco vs angry ducks' },
+  { id: 'chaos', name: 'Chaos Mode', desc: 'Nonstop random absurd events!' },
+];
+
+export const VICTORY_FINALE_TEXT = {
+  headline: 'YOU DUCKED AROUND. THEY FOUND OUT.',
+  subhead: 'All 10 Worlds Liberated · Every Duckling Reunited!',
+  epilogue:
+    'With The Final Boss dazed in a pile of flying toasters, Pete marches back to the sunlit woodland pond surrounded by every rescued duckling. Peace returns to the riverfront—until someone touches his breadcrumbs again.',
+};
+
+export const MENU_PETE_QUIPS: string[] = [
+  'Quack! Ready to liberate all 10 worlds, commander!',
+  'Lock and load! Those ducklings need rescuing!',
+  'Nice sunlit pond... too bad the Syndicate ruins everything!',
+  'Tap my feathers again and I’m charging double bread!',
+  'White Pekin pride! Time to duck around and let ’em find out!',
+];
+
+export const LOADING_TIPS: string[] = [
+  'TIP: Jump directly onto raccoon & mutant heads to Stomp them Mario-style and chain combo multipliers!',
+  'TIP: Hold Jump mid-air to Wing-Glide slowly over alligator lagoons, or press Down mid-air for a Ground-Pound!',
+  'TIP: Shoot cracked bunker walls to uncover secret bonus rooms packed with Golden Eggs and power-ups!',
+  'TIP: Tap the compact top-left Weapon Badge (or press Tab) anytime to cycle through unlocked weapons!',
+  'TIP: Rescue caged ducklings to build your Pond Sanctuary—each little buddy cheers Pete onward!',
+];
+
+export const COMBAT_QUIPS: string[] = [
+  'QUACK AND LOAD!',
+  'KEEP THE CHANGE, TRASH PANDA!',
+  'WHO LET THE GATORS OUT?!',
+  'STOMPED FLAT LIKE PANCAKES!',
+  'HOT LEAD & GOLDEN CRUMBS!',
+  'YOU DUCKED AROUND!',
+  'TIME TO FIND OUT!',
+  'NOT ON MY POND!',
+];
+
+export const DEATH_QUIPS: string[] = [
+  'You Got Quacked.',
+  'Unfortunate Ducking Accident.',
+  'The Raccoons Send Their Regards.',
+  'Duck Around Responsibly.',
+  'What the Duck Was That?',
+];
+
+export const DEATH_TITLES: { title: string; subtitle: string }[] = [
+  { title: 'You Got Quacked.', subtitle: 'The Syndicate celebrated early—grab your shotgun and run it back!' },
+  { title: 'Unfortunate Ducking Accident.', subtitle: 'Those hazards pack a punch. Time for a comeback!' },
+  { title: 'The Raccoons Send Their Regards.', subtitle: 'Never trust a raccoon near TNT or a smoothie blender.' },
+  { title: 'Duck Around Responsibly.', subtitle: 'Pete brushed the feathers off and is ready for Round 2.' },
+  { title: 'What the Duck Was That?', subtitle: 'Even White Pekin commandos need a second try sometimes!' },
+];
+
+export const VICTORY_QUIPS: string[] = [
+  'World cleared! Pete is officially unstoppable!',
+  'Raccoon Syndicate obliterated. Ducklings rescued!',
+  'Certified Quack Commander victory!',
+  'They ducked around... and thoroughly found out!',
+];
+
+export const CHAOS_EVENTS: { id: string; name: string; desc: string }[] = [
+  { id: 'bread_rain', name: 'BREAD RAIN!', desc: 'Free golden loaves rain across the level!' },
+  { id: 'golden_egg_storm', name: 'GOLDEN EGG STORM!', desc: 'Bonus coins and shiny eggs spawn everywhere!' },
+  { id: 'super_speed', name: 'TURBO FEATHERS!', desc: 'Everyone moves at blazing turbo speed for 12s!' },
+  { id: 'low_gravity', name: 'MOON POND GRAVITY!', desc: 'Jump sky-high across rooftops and cliffs for 12s!' },
+  { id: 'tiny_swarm', name: 'TINY RACCOON BLITZ!', desc: 'A stampede of speedy mini-bandits rushes in!' },
+];
+
+export const RANDOM_EVENTS = CHAOS_EVENTS;

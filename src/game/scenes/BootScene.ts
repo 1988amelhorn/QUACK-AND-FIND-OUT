@@ -21,7 +21,7 @@ export class BootScene extends Phaser.Scene {
       this.load.image(`art_pete_${pose}`, `/assets/characters/pete_${pose}.png`);
     });
 
-    // 2. Enemies (Illustrated Raccoon 15-frame animations + Swamp & Forest Predators)
+    // 2. Enemies
     for (let i = 0; i < 8; i++) {
       this.load.image(`art_raccoon_run_${i}`, `/assets/enemies/raccoon_run_${i}.png`);
     }
@@ -36,7 +36,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('art_boar_charge', '/assets/enemies/boar_charge.png');
     this.load.image('art_hawk_dive', '/assets/enemies/hawk_dive.png');
 
-    // 3. Fully Illustrated Custom Boss Characters (4 poses each)
+    // 3. Featured & Campaign Custom Boss Characters
     ['idle', 'walk', 'attack', 'stun'].forEach((p) => {
       this.load.image(`art_boss_legend_${p}`, `/assets/bosses/boss_legend_${p}.png`);
       this.load.image(`art_boss_diane_${p}`, `/assets/bosses/boss_diane_${p}.png`);
@@ -45,19 +45,53 @@ export class BootScene extends Phaser.Scene {
     ['idle', 'walk', 'gulp', 'stun'].forEach((p) => {
       this.load.image(`art_boss_josh_${p}`, `/assets/bosses/boss_josh_${p}.png`);
     });
+    ['idle', 'attack', 'rage', 'stun'].forEach((p) => {
+      this.load.image(`art_boss_final_${p}`, `/assets/bosses/boss_final_${p}.png`);
+    });
 
-    // Legacy face/portrait keys (kept for Menu/Gallery safety)
+    // World 1..9 Bosses & Pink-Visor Gosling
+    this.load.image('art_boss_pink_menace', '/assets/bosses/boss_pink_menace.png');
+    this.load.image('art_boss_captain_carrot', '/assets/bosses/boss_captain_carrot.png');
+    this.load.image('art_boss_neon_overlord', '/assets/bosses/boss_neon_overlord.png');
+    this.load.image('art_boss_canyon_outlaw', '/assets/bosses/boss_canyon_outlaw.png');
+    this.load.image('art_boss_lavender_lunatic', '/assets/bosses/boss_lavender_lunatic.png');
+    this.load.image('art_boss_drift_queen', '/assets/bosses/boss_drift_queen.png');
+    this.load.image('art_boss_pond_guardian', '/assets/bosses/boss_pond_guardian.png');
+    this.load.image('art_boss_pond_gosling', '/assets/bosses/boss_pond_gosling.png');
+    this.load.image('art_boss_professor_four', '/assets/bosses/boss_professor_four.png');
+
+    // Portraits
     this.load.image('boss_face_the_legend', '/assets/bosses/portrait_the_legend.png');
     this.load.image('boss_face_diane', '/assets/bosses/portrait_diane.png');
     this.load.image('boss_face_throat_goat_josh', '/assets/bosses/portrait_throat_goat_josh.png');
     this.load.image('boss_face_sandwich_supreme', '/assets/bosses/portrait_sandwich_supreme.png');
+    this.load.image('boss_face_the_pink_menace', '/assets/bosses/portrait_pink_menace.png');
+    this.load.image('boss_face_captain_carrot', '/assets/bosses/portrait_captain_carrot.png');
+    this.load.image('boss_face_neon_overlord', '/assets/bosses/portrait_neon_overlord.png');
+    this.load.image('boss_face_canyon_outlaw', '/assets/bosses/portrait_canyon_outlaw.png');
+    this.load.image('boss_face_lavender_lunatic', '/assets/bosses/portrait_lavender_lunatic.png');
+    this.load.image('boss_face_drift_queen', '/assets/bosses/portrait_drift_queen.png');
+    this.load.image('boss_face_pond_guardian', '/assets/bosses/portrait_pond_guardian.png');
+    this.load.image('boss_face_professor_four', '/assets/bosses/portrait_professor_four.png');
+    this.load.image('boss_face_the_final_boss', '/assets/bosses/portrait_the_final_boss.png');
 
-    // 4. Parallax Backgrounds (Levels 1-4)
+    // 4. Home Woodland Hero & All 10 Seamless Biome Backdrops
+    this.load.image('art_home_woodland_hero', '/assets/backgrounds/home_woodland_hero.png');
     this.load.image('art_bg_level1_sunset_farm', '/assets/backgrounds/level1_sunset_farm.png');
     this.load.image('art_bg_level1_far_forest', '/assets/backgrounds/level1_far_forest.png');
     this.load.image('art_bg_level2_swamp', '/assets/backgrounds/level2_swamp.png');
     this.load.image('art_bg_level3_neon_town', '/assets/backgrounds/level3_neon_town.png');
     this.load.image('art_bg_level4_snow_bunker', '/assets/backgrounds/level4_snow_bunker.png');
+    this.load.image('art_bg_world_1_industrial', '/assets/backgrounds/world_1_industrial.png');
+    this.load.image('art_bg_world_2_mutant_farm', '/assets/backgrounds/world_2_mutant_farm.png');
+    this.load.image('art_bg_world_3_neon_city', '/assets/backgrounds/world_3_neon_city.png');
+    this.load.image('art_bg_world_4_desert_canyon', '/assets/backgrounds/world_4_desert_canyon.png');
+    this.load.image('art_bg_world_5_golden_casino', '/assets/backgrounds/world_5_golden_casino.png');
+    this.load.image('art_bg_world_6_purple_mountain', '/assets/backgrounds/world_6_purple_mountain.png');
+    this.load.image('art_bg_world_7_turbo_speedway', '/assets/backgrounds/world_7_turbo_speedway.png');
+    this.load.image('art_bg_world_8_sanctuary', '/assets/backgrounds/world_8_sanctuary.png');
+    this.load.image('art_bg_world_9_secret_lab', '/assets/backgrounds/world_9_secret_lab.png');
+    this.load.image('art_bg_world_10_trailer_park', '/assets/backgrounds/world_10_trailer_park.png');
 
     // 5. Terrain, Bridges, Props & Collectibles
     this.load.image('art_wood_bridge', '/assets/terrain/wood_bridge.png');

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Award, Check, Crosshair, FlaskConical, Heart, Shield, Shirt, ShoppingBag, Trophy, Users, X } from 'lucide-react';
 import { ABILITIES } from '../game/data/abilities';
 import { ACHIEVEMENTS } from '../game/data/achievements';
-import { CHARACTERS, COSMETICS } from '../game/data/characters';
+import { CHARACTERS, CHARACTERS_BY_ID, COSMETICS } from '../game/data/characters';
 import { PERM_UPGRADES } from '../game/data/upgrades';
 import { WEAPONS, WEAPONS_BY_ID } from '../game/data/weapons';
 import { SaveManager } from '../game/save/SaveManager';
@@ -84,13 +84,14 @@ export const HeadquartersModal: React.FC<Props> = ({ initialTab = 'sanctuary', o
     refresh();
   };
 
-  const buyCosmetic = (id: string, slot: 'hat' | 'glasses' | 'outfit', coins: number) => {
+  const buyCosmetic = (id: string, slot: 'hat' | 'glasses' | 'outfit' | 'skin', coins: number) => {
     if (!save.unlockedCosmetics.includes(id)) {
       if (save.coins < coins) return;
       save.coins -= coins;
       save.unlockedCosmetics.push(id);
     }
     save.equippedCosmetics[slot] = save.equippedCosmetics[slot] === id ? null : id;
+    SaveManager.evaluateAchievements();
     SaveManager.save();
     GameBridge.refreshCosmeticsInPhaser();
     SoundEngine.playUiClick();
@@ -212,7 +213,7 @@ export const HeadquartersModal: React.FC<Props> = ({ initialTab = 'sanctuary', o
                 <div className="mt-3 flex items-center gap-3">
                   <CartoonPortrait kind={save.selectedCharacter} size={72} />
                   <div>
-                    <div className="font-comic text-xl">{CHARACTERS.find((c) => c.id === save.selectedCharacter)?.name}</div>
+                    <div className="font-comic text-xl">{CHARACTERS_BY_ID[save.selectedCharacter]?.name || 'Pete'}</div>
                     <div className="text-xs font-bold text-[#452710]">
                       Weapon: {WEAPONS_BY_ID[save.selectedWeapon]?.name}
                     </div>
@@ -440,11 +441,20 @@ export const HeadquartersModal: React.FC<Props> = ({ initialTab = 'sanctuary', o
                 return (
                   <div key={item.id} className={`ink-box-sm flex flex-col justify-between rounded-xl p-4 ${equipped ? 'bg-[#fef08a]' : 'bg-[#fff7ed]'}`}>
                     <div>
-                      <div className="flex items-center justify-between">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-comic text-xl">{item.name}</span>
-                        <span className="font-num text-xs font-bold uppercase text-[#78350f]">{item.slot}</span>
+                        <span className={`rounded border border-[#1a1109] px-1.5 py-0.5 font-num text-[10px] font-bold uppercase ${
+                          item.slot === 'skin' ? 'bg-[#fde047] text-[#1a1109]' : 'bg-[#fef3c7] text-[#78350f]'
+                        }`}>
+                          {item.slot === 'skin' ? 'PETE SKIN' : item.slot}
+                        </span>
                       </div>
                       <p className="mt-1 text-xs font-semibold text-[#452710]">{item.description}</p>
+                      {item.unlockCondition && !owned && (
+                        <div className="mt-1.5 inline-block rounded border border-[#1a1109] bg-[#fde68a] px-2 py-0.5 text-[10px] font-bold text-[#92400e]">
+                          MILESTONE: {item.unlockCondition}
+                        </div>
+                      )}
                     </div>
                     <button
                       disabled={!owned && save.coins < item.costCoins}

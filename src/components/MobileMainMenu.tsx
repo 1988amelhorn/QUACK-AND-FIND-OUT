@@ -14,7 +14,9 @@ import {
 } from 'lucide-react';
 import { MenuSceneryAction } from '../game/GameBridge';
 import { SaveManager } from '../game/save/SaveManager';
+import { DIFFICULTY_CONFIGS, normalizeDifficulty } from '../game/types';
 import { SoundEngine } from '../game/audio/SoundEngine';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface Props {
   onAction: (action: MenuSceneryAction) => void;
@@ -23,6 +25,7 @@ interface Props {
 export const MobileMainMenu: React.FC<Props> = ({ onAction }) => {
   const [moreOpen, setMoreOpen] = useState(false);
   const save = SaveManager.get();
+  const diffCfg = DIFFICULTY_CONFIGS[normalizeDifficulty(save.selectedDifficulty)];
 
   const trigger = (action: MenuSceneryAction) => {
     SoundEngine.unlock();
@@ -33,8 +36,8 @@ export const MobileMainMenu: React.FC<Props> = ({ onAction }) => {
 
   return (
     <div className="safe-area-pad pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2 sm:p-4">
-      {/* Top: Complete Game Logo + Bread/Coin Balances */}
-      <div className="pointer-events-auto flex flex-col items-center">
+      {/* Top: Complete Game Logo + Bread/Coins/Difficulty + Optional PWA Install */}
+      <div className="pointer-events-auto flex flex-col items-center gap-1.5">
         <div className="paper-bg ink-box w-full max-w-md rounded-xl px-2.5 py-1.5 sm:px-3 sm:py-2 text-center">
           <h1 className="font-comic text-[22px] leading-none text-[#ff7e1a] comic-stroke-sm sm:text-4xl">
             DUCK AROUND &amp; FIND OUT
@@ -45,13 +48,17 @@ export const MobileMainMenu: React.FC<Props> = ({ onAction }) => {
             <span className="font-num text-[#b45309]">BREAD {save.bread}</span>
             <span aria-hidden="true">·</span>
             <span className="font-num text-[#b45309]">COINS {save.coins}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-num text-[#15803d]">{diffCfg.name.toUpperCase()}</span>
           </div>
+        </div>
+        <div className="flex justify-center">
+          <PWAInstallButton compact />
         </div>
       </div>
 
-      {/* Bottom Thumb-Zone Navigation (Leaves center open for animated cabin scenery) */}
+      {/* Bottom Thumb-Zone Navigation (Leaves center open for animated woodland pond & Pete) */}
       <div className="pointer-events-auto mx-auto flex w-full max-w-md flex-col gap-1.5 sm:gap-2">
-        {/* Collapsible Secondary Drawer */}
         {moreOpen && (
           <div className="paper-bg ink-box animate-comic-pop modal-scroll-y grid max-h-[38dvh] grid-cols-2 gap-1.5 rounded-xl p-2 sm:gap-2 sm:p-2.5">
             <button

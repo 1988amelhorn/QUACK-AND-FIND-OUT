@@ -3,35 +3,62 @@ import { GameBridge, MenuSceneryAction } from '../GameBridge';
 import { SaveManager } from '../save/SaveManager';
 import { SoundEngine } from '../audio/SoundEngine';
 import { CHARACTERS_BY_ID } from '../data/characters';
+import { MENU_PETE_QUIPS } from '../data/storyAndQuips';
 import { regenerateCharacterTextures } from '../art/CartoonArtist';
 
-interface SceneHotspot {
-  action: MenuSceneryAction;
+interface RippleObj {
+  gfx: Phaser.GameObjects.Ellipse;
+  rxNorm: number;
+  ryNorm: number;
+  phase: number;
+}
+
+interface FireflyObj {
+  gfx: Phaser.GameObjects.Arc;
+  glow: Phaser.GameObjects.Arc;
+  nx: number;
+  ny: number;
+  phase: number;
+  speed: number;
+}
+
+interface LeafObj {
+  gfx: Phaser.GameObjects.Ellipse;
   x: number;
   y: number;
-  w: number;
-  h: number;
-  label: string;
-  color: number;
+  vx: number;
+  vy: number;
+  phase: number;
+}
+
+interface DesktopBtn {
+  container: Phaser.GameObjects.Container;
+  action: MenuSceneryAction;
+  rx: number;
+  ry: number;
 }
 
 export class MenuCabinScene extends Phaser.Scene {
-  private quackSprite!: Phaser.GameObjects.Sprite;
-  private gooseSprite!: Phaser.GameObjects.Container;
-  private swimmingDucks: Phaser.GameObjects.Sprite[] = [];
-  private peekingRaccoons: { sprite: Phaser.GameObjects.Sprite; baseY: number; phase: number }[] = [];
-  private fireflies: { gfx: Phaser.GameObjects.Arc; bx: number; by: number; phase: number }[] = [];
-  private ripples: Phaser.GameObjects.Ellipse[] = [];
-  private wantedPoster!: Phaser.GameObjects.Container;
-  private radioNotesTimer = 0;
-  private radioPos = { x: 470, y: 318 };
-  private hotspots: SceneHotspot[] = [];
-  private camTargetX = 640;
-  private camTargetY = 360;
-  private baseW = 1280;
-  private baseH = 720;
-  private desktopUiItems: Phaser.GameObjects.GameObject[] = [];
+  private bgImage!: Phaser.GameObjects.Image;
+  private waterGlint!: Phaser.GameObjects.Ellipse;
+  private ripples: RippleObj[] = [];
+  private reedSprites: { sprite: Phaser.GameObjects.Image; nx: number; ny: number; phase: number; baseScale: number }[] = [];
+  private fireflies: FireflyObj[] = [];
+  private leaves: LeafObj[] = [];
+  private ducklings: { sprite: Phaser.GameObjects.Sprite; nx: number; ny: number; phase: number; dir: number }[] = [];
+
+  private playerSprite!: Phaser.GameObjects.Sprite;
+  private playerShadow!: Phaser.GameObjects.Ellipse;
+  private quipContainer: Phaser.GameObjects.Container | null = null;
+  private peteHopOffset = 0;
+  private peteHopTween: Phaser.Tweens.Tween | null = null;
+  private animTimer = 0;
+  private animFrame = 0;
+
+  private desktopBtns: DesktopBtn[] = [];
   private isCompactLayout = false;
+  private useIllustratedPete = true;
+  private resolvedCharId = 'quack_norris';
 
   constructor() {
     super('MenuCabinScene');
@@ -39,592 +66,417 @@ export class MenuCabinScene extends Phaser.Scene {
 
   create(): void {
     SoundEngine.setMusicMood('hq');
-    this.hotspots = [];
-    this.swimmingDucks = [];
-    this.peekingRaccoons = [];
-    this.fireflies = [];
     this.ripples = [];
-    this.desktopUiItems = [];
+    this.reedSprites = [];
+    this.fireflies = [];
+    this.leaves = [];
+    this.ducklings = [];
+    this.desktopBtns = [];
+    this.quipContainer = null;
+    this.peteHopOffset = 0;
 
-    const cam = this.cameras.main;
     const save = SaveManager.get();
-    regenerateCharacterTextures(this, save.selectedCharacter, save.equippedCosmetics);
+    this.syncCharacterAppearance(save.selectedCharacter, save.equippedCosmetics);
+
     GameBridge.refreshCosmeticsInPhaser = () => {
       const s = SaveManager.get();
-      regenerateCharacterTextures(this, s.selectedCharacter, s.equippedCosmetics);
-      if (this.quackSprite && this.quackSprite.active) {
-        this.quackSprite.setTexture(`char_${s.selectedCharacter}_0`);
-      }
+      this.syncCharacterAppearance(s.selectedCharacter, s.equippedCosmetics);
+      this.updatePlayerTexture();
     };
 
-    this.drawSunsetBackdrop();
-    this.drawPondAndRipples();
-    this.drawCabinAndYard();
-    this.createAnimatedActors();
-    this.createSceneryButtons();
-
-    this.updateCameraScale();
-    this.scale.on('resize', this.updateCameraScale, this);
-    this.events.once('shutdown', () => {
-      this.scale.off('resize', this.updateCameraScale, this);
-    });
-
-    GameBridge.panMenuCameraTo = (action) => {
-      if (this.isCompactLayout) return;
-      if (action === 'center') {
-        this.camTargetX = 640;
-        this.camTargetY = 360;
-        return;
-      }
-      const spot = this.hotspots.find((h) => h.action === action);
-      if (spot) {
-        this.camTargetX = Phaser.Math.Clamp(spot.x, 540, 740);
-        this.camTargetY = Phaser.Math.Clamp(spot.y, 310, 410);
-      }
-    };
-
-    cam.centerOn(this.camTargetX, this.camTargetY);
-  }
-
-  private updateCameraScale(): void {
-    const w = this.scale.width;
-    const h = this.scale.height;
-    this.isCompactLayout = w < 960 || h < 620;
-
-    // On mobile / compact screens, hide wide-spread Phaser world buttons and let MobileMainMenu handle navigation cleanly without cutoff.
-    this.desktopUiItems.forEach((item) => {
-      if ('setVisible' in item && typeof item.setVisible === 'function') {
-        item.setVisible(!this.isCompactLayout);
-      }
-    });
-
-    if (this.isCompactLayout) {
-      const isPortrait = h > w;
-      if (isPortrait) {
-        // Dedicated portrait framing: cleanly shows cabin, Pete, interactive wooden map board, and pond shoreline without cropping
-        const fitZoom = Math.max(0.42, Math.min(w / 620, h / 800));
-        this.cameras.main.setZoom(fitZoom);
-        this.camTargetX = 430;
-        this.camTargetY = 395;
-      } else {
-        const coverZoom = Math.max(w / 920, h / 650);
-        this.cameras.main.setZoom(Math.min(1.05, coverZoom));
-        this.camTargetX = 500;
-        this.camTargetY = 385;
-      }
+    // 1. Illustrated Woodland Pond Backdrop
+    if (this.textures.exists('art_home_woodland_hero')) {
+      this.bgImage = this.add.image(0, 0, 'art_home_woodland_hero').setOrigin(0.5, 0.5).setDepth(0);
     } else {
-      // Fit entire 1280x720 desktop cabin scene so zero signs or title ever clip
-      const fitZoom = Math.min(w / this.baseW, h / this.baseH);
-      this.cameras.main.setZoom(Math.max(0.6, fitZoom));
-      this.camTargetX = 640;
-      this.camTargetY = 360;
-    }
-  }
-
-  private drawSunsetBackdrop(): void {
-    const g = this.add.graphics();
-    // Warm golden-orange sunset sky extended generously for tall portrait & wide desktop aspect ratios
-    g.fillGradientStyle(0x2a183b, 0x2a183b, 0xf97316, 0xfbbf24, 1);
-    g.fillRect(-800, -900, 3000, 1280);
-
-    // Big cartoon sun
-    g.fillStyle(0xfef08a, 0.95);
-    g.fillCircle(860, 215, 76);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.strokeCircle(860, 215, 76);
-
-    // Distant pine hills silhouette
-    g.fillStyle(0x2d4a2b, 1);
-    g.beginPath();
-    g.moveTo(-800, 340);
-    g.lineTo(140, 255);
-    g.lineTo(310, 310);
-    g.lineTo(520, 235);
-    g.lineTo(740, 305);
-    g.lineTo(980, 240);
-    g.lineTo(1280, 290);
-    g.lineTo(2200, 340);
-    g.closePath();
-    g.fillPath();
-    g.lineStyle(3.5, 0x1a1109, 1);
-    g.strokePath();
-
-    // Yard grass shore extended generously for portrait screens
-    g.fillStyle(0x5a9e33, 1);
-    g.fillRect(-800, 320, 3000, 1400);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.lineBetween(-800, 320, 2200, 320);
-  }
-
-  private drawPondAndRipples(): void {
-    const g = this.add.graphics();
-    // Pond water curving across right & lower-center
-    g.fillStyle(0x279ec2, 1);
-    g.fillEllipse(980, 505, 740, 310);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.strokeEllipse(980, 505, 740, 310);
-
-    // Sun reflection on pond
-    g.fillStyle(0xfef08a, 0.35);
-    g.fillEllipse(890, 460, 180, 46);
-    g.fillEllipse(910, 500, 120, 28);
-
-    // Lily pads
-    const pads = [
-      { x: 760, y: 495 },
-      { x: 1090, y: 550 },
-      { x: 960, y: 420 },
-    ];
-    pads.forEach((p) => {
-      g.fillStyle(0x3f8f29, 1);
-      g.fillEllipse(p.x, p.y, 44, 24);
-      g.lineStyle(2.5, 0x1a1109, 1);
-      g.strokeEllipse(p.x, p.y, 44, 24);
-    });
-
-    for (let i = 0; i < 4; i++) {
-      const r = this.add.ellipse(820 + i * 95, 470 + (i % 2) * 55, 34, 14);
-      r.setStrokeStyle(2, 0xe0f2fe, 0.7);
-      this.ripples.push(r);
-    }
-  }
-
-  private drawCabinAndYard(): void {
-    const g = this.add.graphics();
-
-    // Wooden pond cabin (left-center)
-    g.fillStyle(0x7c4a21, 1);
-    g.fillRect(150, 195, 290, 190);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.strokeRect(150, 195, 290, 190);
-
-    // Horizontal log lines
-    g.lineStyle(2.5, 0x452710, 1);
-    for (let y = 225; y < 380; y += 26) {
-      g.lineBetween(152, y, 438, y);
+      // Emergency procedural fallback (never expected since BootScene preloads art_home_woodland_hero)
+      const g = this.add.graphics().setDepth(0);
+      g.fillGradientStyle(0x1f2937, 0x1f2937, 0xf97316, 0xfbbf24, 1);
+      g.fillRect(-1000, -1000, 4000, 4000);
     }
 
-    // Cabin roof
-    g.fillStyle(0x522e12, 1);
-    g.fillTriangle(125, 205, 295, 110, 465, 205);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.strokeTriangle(125, 205, 295, 110, 465, 205);
+    // 2. Animated Sunset Shimmer & Pond Ripples
+    this.waterGlint = this.add.ellipse(0, 0, 220, 44, 0xfef08a, 0.24).setDepth(2);
+    for (let i = 0; i < 6; i++) {
+      const ell = this.add.ellipse(0, 0, 36, 12);
+      ell.setStrokeStyle(2.2, 0xe0f2fe, 0.55).setDepth(3);
+      this.ripples.push({
+        gfx: ell,
+        rxNorm: 0.22 + (i % 3) * 0.26,
+        ryNorm: 0.71 + Math.floor(i / 3) * 0.11,
+        phase: i * 1.1,
+      });
+    }
 
-    // Warm lit window
-    g.fillStyle(0xfef08a, 1);
-    g.fillRect(205, 245, 58, 52);
-    g.strokeRect(205, 245, 58, 52);
-    g.lineBetween(234, 245, 234, 297);
-    g.lineBetween(205, 271, 263, 271);
+    // 3. Companion Ducklings Swimming on the Pond
+    for (let i = 0; i < 2; i++) {
+      const dl = this.add.sprite(0, 0, 'prop_duckling').setDepth(5).setScale(0.9 - i * 0.12);
+      this.ducklings.push({
+        sprite: dl,
+        nx: 0.24 + i * 0.48,
+        ny: 0.74 + i * 0.05,
+        phase: i * 2.1,
+        dir: i === 0 ? 1 : -1,
+      });
+    }
 
-    // Cabin door & porch
-    g.fillStyle(0x452710, 1);
-    g.fillRect(310, 250, 72, 132);
-    g.strokeRect(310, 250, 72, 132);
-
-    // Porch deck
-    g.fillStyle(0x9a5f2d, 1);
-    g.fillRect(130, 380, 355, 26);
-    g.strokeRect(130, 380, 355, 26);
-
-    // Radio on porch playing music
-    g.fillStyle(0xdc2626, 1);
-    g.fillRect(448, 344, 42, 32);
-    g.strokeRect(448, 344, 42, 32);
-    g.fillStyle(0x1f2937, 1);
-    g.fillCircle(460, 360, 8);
-    g.fillCircle(478, 360, 8);
-    this.radioPos = { x: 468, y: 336 };
-
-    // Weapons Shed (far left)
-    g.fillStyle(0x64748b, 1);
-    g.fillRect(24, 385, 135, 140);
-    g.strokeRect(24, 385, 135, 140);
-    g.fillStyle(0x334155, 1);
-    g.fillTriangle(14, 390, 92, 338, 170, 390);
-    g.strokeTriangle(14, 390, 92, 338, 170, 390);
-
-    // Wardrobe / Outfit locker
-    g.fillStyle(0x854d0e, 1);
-    g.fillRect(40, 548, 118, 132);
-    g.strokeRect(40, 548, 118, 132);
-    g.lineBetween(99, 548, 99, 680);
-
-    // Detailed Interactive World Map Board (NO red X! Illustrated 4-stage trail + compass rose)
-    g.fillStyle(0x78350f, 1);
-    g.fillRoundedRect(496, 444, 174, 102, 8);
-    g.lineStyle(4, 0x1a1109, 1);
-    g.strokeRoundedRect(496, 444, 174, 102, 8);
-    // Legs
-    g.fillStyle(0x522e12, 1);
-    g.fillRect(512, 544, 12, 16);
-    g.fillRect(642, 544, 12, 16);
-    // Illustrated Parchment Map inside board
-    g.fillStyle(0xf5e6c4, 1);
-    g.fillRect(508, 454, 150, 80);
-    g.lineStyle(2.5, 0x1a1109, 1);
-    g.strokeRect(508, 454, 150, 80);
-    // Mini terrain: green backyard, cyan lake, pink smoothie zone, golden bread kingdom
-    g.fillStyle(0x86efac, 0.75);
-    g.fillEllipse(534, 512, 42, 26);
-    g.fillStyle(0x7dd3fc, 0.85);
-    g.fillEllipse(565, 480, 36, 22);
-    g.fillStyle(0xf9a8d4, 0.8);
-    g.fillEllipse(602, 506, 38, 24);
-    g.fillStyle(0xfde047, 0.85);
-    g.fillEllipse(636, 476, 36, 24);
-    // Winding trail path connecting the 4 boss arenas
-    g.lineStyle(2.5, 0x78350f, 1);
-    g.beginPath();
-    g.moveTo(532, 512);
-    g.lineTo(564, 480);
-    g.lineTo(602, 506);
-    g.lineTo(635, 476);
-    g.strokePath();
-    // 4 colored campaign node pins
-    const mapPins = [
-      { x: 532, y: 512, c: 0xef4444 },
-      { x: 564, y: 480, c: 0x06b6d4 },
-      { x: 602, y: 506, c: 0xec4899 },
-      { x: 635, y: 476, c: 0xf59e0b },
+    // 4. Swaying Shoreline Cattails & Lilypads
+    const reedTex = this.textures.exists('art_cattails_lilypad') ? 'art_cattails_lilypad' : 'ss_cattails';
+    const reedSpots = [
+      { nx: 0.11, ny: 0.79, scale: 0.42 },
+      { nx: 0.89, ny: 0.78, scale: 0.44 },
+      { nx: 0.2, ny: 0.86, scale: 0.34 },
+      { nx: 0.81, ny: 0.86, scale: 0.36 },
     ];
-    mapPins.forEach((p) => {
-      g.fillStyle(p.c, 1);
-      g.fillCircle(p.x, p.y, 5.5);
-      g.lineStyle(2, 0x1a1109, 1);
-      g.strokeCircle(p.x, p.y, 5.5);
-    });
-    // Miniature compass rose in top-left corner of map
-    g.fillStyle(0x1a1109, 1);
-    g.fillCircle(522, 466, 4);
-    g.lineStyle(1.8, 0xdc2626, 1);
-    g.lineBetween(522, 458, 522, 474);
-    g.lineBetween(514, 466, 530, 466);
-
-    // Trophy Cabinet (Achievements)
-    g.fillStyle(0x522e12, 1);
-    g.fillRect(1085, 225, 145, 140);
-    g.strokeRect(1085, 225, 145, 140);
-    g.fillStyle(0xfacc15, 1);
-    g.fillCircle(1130, 278, 14);
-    g.fillCircle(1182, 278, 14);
-    g.strokeCircle(1130, 278, 14);
-    g.strokeCircle(1182, 278, 14);
-
-    // Mechanical Control Panel (Settings)
-    g.fillStyle(0x475569, 1);
-    g.fillRect(1095, 555, 140, 118);
-    g.strokeRect(1095, 555, 140, 118);
-    g.fillStyle(0xef4444, 1);
-    g.fillCircle(1132, 600, 11);
-    g.fillStyle(0x22c55e, 1);
-    g.fillCircle(1170, 600, 11);
-    g.fillStyle(0xfacc15, 1);
-    g.fillCircle(1206, 600, 11);
-
-    // Bushes for peeking raccoons
-    const bushes = [
-      { x: 545, y: 315 },
-      { x: 1015, y: 315 },
-      { x: 255, y: 650 },
-    ];
-    bushes.forEach((b) => {
-      g.fillStyle(0x166534, 1);
-      g.fillCircle(b.x - 20, b.y, 26);
-      g.fillCircle(b.x + 20, b.y, 26);
-      g.fillCircle(b.x, b.y - 14, 30);
-      g.lineStyle(3, 0x1a1109, 1);
-      g.strokeCircle(b.x, b.y - 10, 32);
-    });
-
-    // Fluttering Wanted Poster on Fence Post (opens Boss Gallery on tap!)
-    const postX = 485;
-    const postY = 230;
-    g.fillStyle(0x522e12, 1);
-    g.fillRect(postX - 5, postY, 10, 95);
-    g.strokeRect(postX - 5, postY, 10, 95);
-
-    this.wantedPoster = this.add.container(postX, postY + 18);
-    const pg = this.add.graphics();
-    pg.fillStyle(0xf5e6c4, 1);
-    pg.fillRect(-26, 0, 52, 64);
-    pg.lineStyle(2.5, 0x1a1109, 1);
-    pg.strokeRect(-26, 0, 52, 64);
-    pg.fillStyle(0xdc2626, 1);
-    pg.fillRect(-20, 6, 40, 10);
-    pg.fillStyle(0xff7e1a, 1);
-    pg.fillEllipse(0, 38, 18, 10);
-    this.wantedPoster.add(pg);
-  }
-
-  private createAnimatedActors(): void {
-    const charId = SaveManager.get().selectedCharacter;
-    const isPete = charId === 'quack_norris';
-    const baseScale = (isPete ? 0.44 : 1.35) * (CHARACTERS_BY_ID[charId]?.scale || 1);
-    const startKey = isPete
-      ? 'art_pete_idle_0'
-      : this.textures.exists(`ss_char_${charId}_idle_0`)
-        ? `ss_char_${charId}_idle_0`
-        : `char_${charId}_0`;
-    this.quackSprite = this.add.sprite(335, 445, startKey).setScale(baseScale).setDepth(20);
-    this.quackSprite.setInteractive({ useHandCursor: true });
-    this.quackSprite.on('pointerdown', () => {
-      SoundEngine.unlock();
-      SoundEngine.playQuack(1);
-      const curChar = SaveManager.get().selectedCharacter;
-      const curScale = (curChar === 'quack_norris' ? 0.44 : 1.35) * (CHARACTERS_BY_ID[curChar]?.scale || 1);
-      this.tweens.add({
-        targets: this.quackSprite,
-        scaleY: curScale * 1.14,
-        scaleX: curScale * 0.86,
-        yoyo: true,
-        duration: 120,
+    reedSpots.forEach((spot, idx) => {
+      if (!this.textures.exists(reedTex)) return;
+      const spr = this.add
+        .image(0, 0, reedTex)
+        .setOrigin(0.5, 0.88)
+        .setDepth(8);
+      if (idx % 2 === 1) spr.setFlipX(true);
+      this.reedSprites.push({
+        sprite: spr,
+        nx: spot.nx,
+        ny: spot.ny,
+        phase: idx * 1.3,
+        baseScale: spot.scale,
       });
     });
 
-    // Swimming background ducks
-    for (let i = 0; i < 3; i++) {
-      const d = this.add.sprite(840 + i * 110, 465 + i * 38, 'prop_duckling').setScale(1.15).setDepth(5);
-      this.swimmingDucks.push(d);
-    }
+    // 5. Player Duck Hero (Pete or selected character + cosmetics/skins)
+    this.playerShadow = this.add.ellipse(0, 0, 82, 22, 0x140d07, 0.34).setDepth(10);
+    const initialTex = this.getIdleTexture(0);
+    this.playerSprite = this.add
+      .sprite(0, 0, initialTex)
+      .setOrigin(0.5, 0.88)
+      .setDepth(11)
+      .setInteractive({ useHandCursor: true });
 
-    // Peeking raccoons behind bushes (illustrated sprites!)
-    const bushPos = [
-      { x: 545, y: 315 },
-      { x: 1015, y: 315 },
-      { x: 255, y: 650 },
-    ];
-    bushPos.forEach((bp, i) => {
-      const r = this.add
-        .sprite(bp.x, bp.y, 'art_raccoon_run_0')
-        .setScale(0.42)
-        .setFlipX(i === 0)
-        .setDepth(3);
-      this.peekingRaccoons.push({ sprite: r, baseY: bp.y, phase: i * 2.1 });
+    this.playerSprite.on('pointerdown', () => {
+      this.onPeteTapped();
     });
 
-    // Suspicious Goose strolling across yard
-    this.gooseSprite = this.add.container(-80, 605).setDepth(25);
-    const gs = this.add.sprite(0, 0, 'char_canadian_goose_0').setScale(1.05);
-    const shades = this.add.graphics();
-    shades.fillStyle(0x111827, 1);
-    shades.fillRect(-10, -24, 22, 6);
-    this.gooseSprite.add([gs, shades]);
-
-    // Fireflies
-    for (let i = 0; i < 18; i++) {
-      const fx = Phaser.Math.Between(120, 1200);
-      const fy = Phaser.Math.Between(260, 640);
-      const orb = this.add.circle(fx, fy, Phaser.Math.Between(2, 4), 0xfef08a, 0.85).setDepth(30);
-      this.fireflies.push({ gfx: orb, bx: fx, by: fy, phase: Math.random() * Math.PI * 2 });
+    // 6. Drifting Sunset Fireflies & Leaves
+    for (let i = 0; i < 16; i++) {
+      const glow = this.add.circle(0, 0, 10, 0xfef08a, 0.18).setDepth(14);
+      const core = this.add.circle(0, 0, 3.2, 0xfde047, 0.92).setDepth(15);
+      this.fireflies.push({
+        gfx: core,
+        glow,
+        nx: 0.08 + ((i * 19) % 84) / 100,
+        ny: 0.22 + ((i * 23) % 58) / 100,
+        phase: i * 0.85,
+        speed: 0.8 + (i % 4) * 0.35,
+      });
     }
+
+    const w = this.scale.width || 1280;
+    const h = this.scale.height || 720;
+    for (let i = 0; i < 8; i++) {
+      const leafCol = i % 2 === 0 ? 0xf59e0b : 0x84cc16;
+      const leaf = this.add.ellipse((i / 8) * w, (i * 80) % h, 10, 5, leafCol, 0.78).setDepth(14);
+      leaf.setStrokeStyle(1.4, 0x140d07, 0.7);
+      this.leaves.push({
+        gfx: leaf,
+        x: leaf.x,
+        y: leaf.y,
+        vx: 18 + (i % 3) * 10,
+        vy: 14 + (i % 4) * 6,
+        phase: i * 1.2,
+      });
+    }
+
+    // 7. Desktop Wooden Navigation Signposts (hidden automatically on compact/mobile viewports)
+    this.createDesktopSigns();
+
+    GameBridge.panMenuCameraTo = () => {
+      // Woodland vista remains centered cleanly across desktop & mobile
+    };
+
+    this.layoutScene();
+    this.scale.on('resize', this.layoutScene, this);
+    this.events.once('shutdown', () => {
+      this.scale.off('resize', this.layoutScene, this);
+    });
   }
 
-  private createSceneryButtons(): void {
-    // Physical prop tap hitboxes ALWAYS active (even on mobile portrait!) so tapping the wooden map board, cabin, or shed opens them!
-    const propHitZones: { action: MenuSceneryAction; x: number; y: number; w: number; h: number }[] = [
-      { action: 'world_map', x: 583, y: 495, w: 185, h: 112 },
-      { action: 'boss_gallery', x: 485, y: 268, w: 68, h: 86 },
-      { action: 'hq_main', x: 295, y: 280, w: 270, h: 190 },
-      { action: 'hq_weapons', x: 92, y: 450, w: 140, h: 140 },
-      { action: 'hq_characters', x: 98, y: 615, w: 120, h: 132 },
-      { action: 'hq_achievements', x: 1158, y: 295, w: 145, h: 140 },
-      { action: 'settings', x: 1165, y: 615, w: 140, h: 118 },
+  private syncCharacterAppearance(
+    selectedCharId: string,
+    equipped: { hat: string | null; glasses: string | null; outfit: string | null; skin?: string | null }
+  ): void {
+    const char = CHARACTERS_BY_ID[selectedCharId] ?? CHARACTERS_BY_ID['quack_norris'];
+    this.resolvedCharId = char?.id ?? 'quack_norris';
+    regenerateCharacterTextures(this, this.resolvedCharId, equipped);
+    const hasCustomLook = Boolean(
+      equipped?.skin || equipped?.hat || equipped?.outfit || (equipped?.glasses && equipped.glasses !== 'glasses_aviator')
+    );
+    this.useIllustratedPete =
+      this.resolvedCharId === 'quack_norris' && !hasCustomLook && this.textures.exists('art_pete_idle_0');
+  }
+
+  private getIdleTexture(frameIdx: number): string {
+    if (this.useIllustratedPete) {
+      const idx = frameIdx % 4;
+      const key = `art_pete_idle_${idx}`;
+      if (this.textures.exists(key)) return key;
+    }
+    const poseKey = `ss_char_${this.resolvedCharId}_idle_${frameIdx % 2}`;
+    if (this.textures.exists(poseKey)) return poseKey;
+    return `char_${this.resolvedCharId}_0`;
+  }
+
+  private updatePlayerTexture(): void {
+    if (!this.playerSprite || !this.playerSprite.active) return;
+    this.playerSprite.setTexture(this.getIdleTexture(this.animFrame));
+  }
+
+  private createDesktopSigns(): void {
+    const specs: Array<{ action: MenuSceneryAction; label: string; color: number; rx: number; ry: number; primary?: boolean }> = [
+      { action: 'play', label: 'PLAY NOW!', color: 0xff7e1a, rx: 0.5, ry: 0.85, primary: true },
+      { action: 'world_map', label: 'WORLD MAP', color: 0xfef08a, rx: 0.18, ry: 0.85 },
+      { action: 'modes', label: 'GAME MODES', color: 0x7dd3fc, rx: 0.33, ry: 0.85 },
+      { action: 'hq_main', label: 'DUCK HQ', color: 0x86efac, rx: 0.67, ry: 0.85 },
+      { action: 'boss_gallery', label: 'BOSSES', color: 0xf9a8d4, rx: 0.81, ry: 0.85 },
+      { action: 'settings', label: 'SETTINGS', color: 0xcbd5e1, rx: 0.92, ry: 0.1 },
     ];
-    propHitZones.forEach((pz) => {
-      const zone = this.add.zone(pz.x, pz.y, pz.w, pz.h).setDepth(18).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => {
-        SoundEngine.unlock();
-        SoundEngine.playUiClick();
-        GameBridge.onMenuAction(pz.action);
-      });
-    });
 
-    // Small always-visible wooden plaque label under the map board so mobile players recognize it opens the map
-    this.add
-      .text(583, 558, 'WORLD MAP', {
-        fontFamily: '"Luckiest Guy", cursive',
-        fontSize: '15px',
-        color: '#fef3c7',
-        stroke: '#1a1109',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(22);
-
-    const spots: SceneHotspot[] = [
-      { action: 'play', x: 640, y: 365, w: 215, h: 68, label: 'PLAY!', color: 0xf97316 },
-      { action: 'world_map', x: 583, y: 495, w: 170, h: 52, label: 'WORLD MAP', color: 0xebb33a },
-      { action: 'boss_gallery', x: 865, y: 365, w: 175, h: 54, label: 'BOSS GALLERY', color: 0xec4899 },
-      { action: 'modes', x: 775, y: 610, w: 175, h: 54, label: 'GAME MODES', color: 0x38bdf8 },
-      { action: 'hq_main', x: 295, y: 210, w: 185, h: 52, label: 'HEADQUARTERS', color: 0x22c55e },
-      { action: 'hq_weapons', x: 92, y: 455, w: 146, h: 52, label: 'WEAPONS', color: 0xef4444 },
-      { action: 'hq_characters', x: 100, y: 610, w: 152, h: 52, label: 'CHARACTERS', color: 0xa855f7 },
-      { action: 'hq_achievements', x: 1158, y: 300, w: 168, h: 52, label: 'ACHIEVEMENTS', color: 0xfacc15 },
-      { action: 'settings', x: 1164, y: 615, w: 152, h: 52, label: 'SETTINGS', color: 0x94a3b8 },
-    ];
-    this.hotspots = spots;
-
-    spots.forEach((spot) => {
-      const container = this.add.container(spot.x, spot.y).setDepth(40);
-      const bg = this.add.graphics();
-      const drawSign = (hover: boolean) => {
-        bg.clear();
-        // Drop ink shadow
-        bg.fillStyle(0x1a1109, 1);
-        bg.fillRoundedRect(-spot.w / 2 + 4, -spot.h / 2 + 4, spot.w, spot.h, 10);
-        // Wood / painted sign
-        bg.fillStyle(hover ? 0xfef08a : spot.color, 1);
-        bg.fillRoundedRect(-spot.w / 2, -spot.h / 2, spot.w, spot.h, 10);
-        bg.lineStyle(3.5, 0x1a1109, 1);
-        bg.strokeRoundedRect(-spot.w / 2, -spot.h / 2, spot.w, spot.h, 10);
-      };
-      drawSign(false);
-
+    specs.forEach((sp) => {
+      const w = sp.primary ? 228 : sp.action === 'settings' ? 124 : 152;
+      const h = sp.primary ? 64 : 50;
+      const bg = this.add.rectangle(0, 0, w, h, sp.color, 1).setStrokeStyle(4, 0x140d07, 1);
+      const inner = this.add.rectangle(0, -3, w - 10, h - 12, 0xffffff, 0.18);
       const txt = this.add
-        .text(0, 1, spot.label, {
-          fontFamily: '"Luckiest Guy", cursive',
-          fontSize: spot.action === 'play' ? '32px' : '21px',
-          color: '#1a1109',
-          stroke: '#fff7ed',
-          strokeThickness: 4,
+        .text(0, 0, sp.label, {
+          fontFamily: '"Bangers", Impact, sans-serif',
+          fontSize: sp.primary ? '30px' : '19px',
+          color: '#140d07',
+          letterSpacing: 1.5,
         })
         .setOrigin(0.5);
 
-      container.add([bg, txt]);
-      container.setSize(spot.w, spot.h);
+      const container = this.add.container(0, 0, [bg, inner, txt]).setDepth(25);
+      container.setSize(w, h);
       container.setInteractive({ useHandCursor: true });
-
       container.on('pointerover', () => {
-        drawSign(true);
-        container.setScale(1.06);
-        GameBridge.panMenuCameraTo(spot.action);
+        this.tweens.add({ targets: container, scaleX: 1.06, scaleY: 1.06, duration: 100 });
       });
       container.on('pointerout', () => {
-        drawSign(false);
-        container.setScale(1);
-        GameBridge.panMenuCameraTo('center');
+        this.tweens.add({ targets: container, scaleX: 1, scaleY: 1, duration: 100 });
       });
       container.on('pointerdown', () => {
         SoundEngine.unlock();
         SoundEngine.playUiClick();
-        if (spot.action === 'play') SoundEngine.playQuack(1.1);
-        GameBridge.onMenuAction(spot.action);
+        if (sp.action === 'play') SoundEngine.playQuack(1.1);
+        GameBridge.onMenuAction(sp.action);
       });
-      this.desktopUiItems.push(container);
+
+      this.desktopBtns.push({ container, action: sp.action, rx: sp.rx, ry: sp.ry });
+    });
+  }
+
+  private onPeteTapped(): void {
+    SoundEngine.unlock();
+    SoundEngine.playQuack(0.95 + Math.random() * 0.28);
+
+    if (this.peteHopTween) {
+      this.peteHopTween.stop();
+    }
+    const hopState = { y: 0 };
+    this.peteHopTween = this.tweens.add({
+      targets: hopState,
+      y: -34,
+      duration: 150,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onUpdate: () => {
+        this.peteHopOffset = hopState.y;
+      },
+      onComplete: () => {
+        this.peteHopOffset = 0;
+      },
     });
 
-    // Comic Book Logo Banner at top-center
-    const titleBox = this.add.container(640, 88).setDepth(45);
-    this.desktopUiItems.push(titleBox);
-    const titleBg = this.add.graphics();
-    titleBg.fillStyle(0x1a1109, 1);
-    titleBg.fillRoundedRect(-310, -48, 628, 96, 14);
-    titleBg.fillStyle(0xfef3c7, 1);
-    titleBg.fillRoundedRect(-316, -54, 628, 96, 14);
-    titleBg.lineStyle(5, 0x1a1109, 1);
-    titleBg.strokeRoundedRect(-316, -54, 628, 96, 14);
+    // Little splash/feather pop
+    for (let i = 0; i < 6; i++) {
+      const ang = (i / 6) * Math.PI * 2;
+      const dot = this.add
+        .circle(this.playerSprite.x, this.playerSprite.y - 36, 4.5, i % 2 === 0 ? 0xffffff : 0xfef08a, 0.95)
+        .setDepth(16);
+      this.tweens.add({
+        targets: dot,
+        x: dot.x + Math.cos(ang) * 42,
+        y: dot.y + Math.sin(ang) * 30 - 12,
+        alpha: 0,
+        duration: 420,
+        onComplete: () => dot.destroy(),
+      });
+    }
 
-    const mainTitle = this.add
-      .text(0, -14, 'DUCK AROUND & FIND OUT', {
-        fontFamily: '"Luckiest Guy", cursive',
-        fontSize: '46px',
-        color: '#ff7e1a',
-        stroke: '#1a1109',
-        strokeThickness: 8,
-      })
-      .setOrigin(0.5);
-
-    const sub = this.add
-      .text(0, 24, 'BACKWOODS CARTOON MAYHEM  •  PETE THE WHITE PEKIN DUCK VS. THE TRASH SYNDICATE', {
+    // Comic Quip Speech Bubble
+    if (this.quipContainer) {
+      this.quipContainer.destroy();
+      this.quipContainer = null;
+    }
+    const line = MENU_PETE_QUIPS[Math.floor(Math.random() * MENU_PETE_QUIPS.length)] || 'QUACK!';
+    const w = this.scale.width;
+    const maxW = Math.min(270, w * 0.72);
+    const label = this.add
+      .text(0, 0, line, {
         fontFamily: '"Fredoka", sans-serif',
         fontSize: '14px',
         fontStyle: 'bold',
-        color: '#452710',
+        color: '#140d07',
+        align: 'center',
+        wordWrap: { width: maxW - 24 },
       })
       .setOrigin(0.5);
 
-    titleBox.add([titleBg, mainTitle, sub]);
+    const bw = Math.max(120, Math.min(maxW, label.width + 26));
+    const bh = Math.max(36, label.height + 18);
+    const bubbleBg = this.add.rectangle(0, 0, bw, bh, 0xfef9c3, 0.98).setStrokeStyle(3, 0x140d07, 1);
+    const tail = this.add.triangle(0, bh * 0.5 + 6, -8, 0, 8, 0, 0, 11, 0xfef9c3, 1);
+    tail.setStrokeStyle(2.5, 0x140d07, 1);
+
+    const bx = Phaser.Math.Clamp(this.playerSprite.x, bw * 0.5 + 12, w - bw * 0.5 - 12);
+    const by = Math.max(76, this.playerSprite.y - 128);
+    this.quipContainer = this.add.container(bx, by, [tail, bubbleBg, label]).setDepth(30).setScale(0.7);
+    this.tweens.add({
+      targets: this.quipContainer,
+      scaleX: 1,
+      scaleY: 1,
+      duration: 140,
+      ease: 'Back.easeOut',
+    });
+    this.time.delayedCall(2300, () => {
+      if (this.quipContainer && this.quipContainer.active) {
+        const target = this.quipContainer;
+        this.quipContainer = null;
+        this.tweens.add({
+          targets: target,
+          alpha: 0,
+          duration: 240,
+          onComplete: () => target.destroy(),
+        });
+      }
+    });
   }
 
-  update(time: number, delta: number): void {
-    const cam = this.cameras.main;
-    cam.scrollX = Phaser.Math.Linear(cam.scrollX, this.camTargetX - cam.width / 2, 0.08);
-    cam.scrollY = Phaser.Math.Linear(cam.scrollY, this.camTargetY - cam.height / 2, 0.08);
+  private layoutScene(): void {
+    const w = this.scale.width || 1280;
+    const h = this.scale.height || 720;
+    const isPortrait = h > w;
+    this.isCompactLayout = w < 960 || h < 620;
 
-    // Animate selected duck idle waddle
-    const charId = SaveManager.get().selectedCharacter;
-    const isPete = charId === 'quack_norris';
-    const desiredScale = (isPete ? 0.44 : 1.35) * (CHARACTERS_BY_ID[charId]?.scale || 1);
-    const f4 = Math.floor(time / 220) % 4;
-    const f2 = Math.floor(time / 280) % 2;
-    const key = isPete
-      ? `art_pete_idle_${f4}`
-      : this.textures.exists(`ss_char_${charId}_idle_${f2}`)
-        ? `ss_char_${charId}_idle_${f2}`
-        : `char_${charId}_${f4}`;
-    if (this.textures.exists(key) && this.quackSprite.texture.key !== key) {
-      this.quackSprite.setTexture(key);
-    }
-    if (!this.tweens.isTweening(this.quackSprite) && Math.abs(this.quackSprite.scaleX - desiredScale) > 0.02) {
-      this.quackSprite.setScale(desiredScale);
+    // 1. Scale Woodland Illustration cleanly across Portrait & Landscape
+    if (this.bgImage && this.bgImage.active) {
+      const tex = this.textures.get('art_home_woodland_hero').getSourceImage() as HTMLImageElement;
+      const texW = tex?.width || 1376;
+      const texH = tex?.height || 768;
+      const coverScale = Math.max(w / texW, h / texH);
+      this.bgImage.setScale(coverScale);
+      this.bgImage.setPosition(w * 0.5, h * 0.5);
     }
 
-    // Swimming ducks
-    this.swimmingDucks.forEach((d, idx) => {
-      d.x += Math.sin(time * 0.001 + idx * 2) * 0.35;
-      d.y += Math.cos(time * 0.002 + idx) * 0.15;
-      d.flipX = Math.sin(time * 0.001 + idx * 2) < 0;
-    });
-
-    // Peeking raccoons
-    this.peekingRaccoons.forEach((pr) => {
-      const peek = Math.max(0, Math.sin(time * 0.0014 + pr.phase));
-      pr.sprite.y = pr.baseY - peek * 26;
-    });
-
-    // Wanted poster flutter
-    this.wantedPoster.rotation = Math.sin(time * 0.004) * 0.08;
-
-    // Suspicious Goose walking slowly across screen
-    this.gooseSprite.x += (delta / 1000) * 58;
-    this.gooseSprite.y = 605 + Math.sin(time * 0.009) * 3;
-    if (this.gooseSprite.x > 1380) this.gooseSprite.x = -90;
-
-    // Pond ripples
-    this.ripples.forEach((r, idx) => {
-      const s = 0.8 + ((time * 0.0005 + idx * 0.25) % 1) * 1.4;
-      r.setScale(s);
-      r.setAlpha(Math.max(0, 1 - (s - 0.8) / 1.4));
-    });
-
-    // Fireflies
-    this.fireflies.forEach((fObj) => {
-      fObj.gfx.x = fObj.bx + Math.sin(time * 0.0018 + fObj.phase) * 24;
-      fObj.gfx.y = fObj.by + Math.cos(time * 0.0015 + fObj.phase) * 16;
-      fObj.gfx.setAlpha(0.35 + 0.6 * Math.abs(Math.sin(time * 0.003 + fObj.phase)));
-    });
-
-    // Floating musical notes from porch radio
-    this.radioNotesTimer += delta;
-    if (this.radioNotesTimer > 950) {
-      this.radioNotesTimer = 0;
-      const note = this.add
-        .text(this.radioPos.x, this.radioPos.y, Math.random() > 0.5 ? '♪' : '♫', {
-          fontSize: '20px',
-          color: '#fef08a',
-          stroke: '#1a1109',
-          strokeThickness: 3,
-        })
-        .setDepth(32);
-      this.tweens.add({
-        targets: note,
-        y: note.y - 46,
-        x: note.x + Phaser.Math.Between(-18, 18),
-        alpha: 0,
-        duration: 1100,
-        onComplete: () => note.destroy(),
-      });
+    // 2. Water Glint & Pond Ripples
+    if (this.waterGlint) {
+      this.waterGlint.setPosition(w * 0.5, h * (isPortrait ? 0.72 : 0.76));
+      this.waterGlint.setSize(Math.min(280, w * 0.42), isPortrait ? 34 : 44);
     }
+
+    // 3. Cattails & Reeds
+    this.reedSprites.forEach((r) => {
+      const scaleFactor = Math.min(w, h) / 720;
+      r.sprite.setPosition(w * r.nx, h * r.ny);
+      r.sprite.setScale(r.baseScale * Math.max(0.68, Math.min(1.25, scaleFactor)));
+    });
+
+    // 4. Pete / Selected Character (placed right above bottom menu zone so portrait & landscape frame him cleanly!)
+    const peteY = h * (isPortrait ? 0.64 : this.isCompactLayout ? 0.63 : 0.68);
+    const peteX = w * 0.5;
+    if (this.playerShadow) {
+      this.playerShadow.setPosition(peteX, peteY - 4);
+    }
+    if (this.playerSprite) {
+      const targetH = Math.max(104, Math.min(168, h * (isPortrait ? 0.19 : 0.23)));
+      const texH = this.playerSprite.height || 128;
+      this.playerSprite.setScale(targetH / texH);
+      this.playerSprite.setPosition(peteX, peteY + this.peteHopOffset);
+    }
+
+    // 5. Desktop Signposts visibility & placement
+    this.desktopBtns.forEach((btn) => {
+      btn.container.setVisible(!this.isCompactLayout);
+      btn.container.setPosition(w * btn.rx, h * btn.ry);
+    });
+  }
+
+  update(_time: number, delta: number): void {
+    const dt = Math.min(delta / 1000, 0.05);
+    const t = _time * 0.001;
+    const w = this.scale.width || 1280;
+    const h = this.scale.height || 720;
+    const isPortrait = h > w;
+
+    // Animate Pete idle frames & subtle breathing
+    this.animTimer += dt;
+    if (this.animTimer >= 0.17) {
+      this.animTimer = 0;
+      this.animFrame = (this.animFrame + 1) % 4;
+      this.updatePlayerTexture();
+    }
+    if (this.playerSprite && this.playerSprite.active) {
+      const basePeteY = h * (isPortrait ? 0.64 : this.isCompactLayout ? 0.63 : 0.68);
+      const breathe = Math.sin(t * 2.6) * 2.5;
+      this.playerSprite.setY(basePeteY + breathe + this.peteHopOffset);
+    }
+
+    // Shimmering pond glint
+    if (this.waterGlint) {
+      this.waterGlint.setAlpha(0.18 + Math.sin(t * 2.2) * 0.08);
+      this.waterGlint.setScale(1 + Math.sin(t * 1.5) * 0.08, 1);
+    }
+
+    // Expanding water ripples
+    this.ripples.forEach((r) => {
+      const p = (t * 0.45 + r.phase) % 1;
+      r.gfx.setPosition(w * r.rxNorm, h * r.ryNorm);
+      r.gfx.setScale(0.65 + p * 1.45, 0.65 + p * 1.15);
+      r.gfx.setAlpha((1 - p) * 0.55);
+    });
+
+    // Companion ducklings paddling gently
+    this.ducklings.forEach((d) => {
+      const patrol = Math.sin(t * 0.35 + d.phase);
+      const x = w * d.nx + patrol * Math.min(60, w * 0.08);
+      const y = h * d.ny + Math.sin(t * 2.4 + d.phase) * 3.5;
+      d.sprite.setPosition(x, y);
+      d.sprite.setFlipX(Math.cos(t * 0.35 + d.phase) < 0);
+    });
+
+    // Gentle wind sway on shoreline reeds & cattails
+    this.reedSprites.forEach((r) => {
+      r.sprite.setRotation(Math.sin(t * 1.5 + r.phase) * 0.055);
+    });
+
+    // Floating golden fireflies
+    this.fireflies.forEach((f) => {
+      const fx = w * f.nx + Math.sin(t * f.speed + f.phase) * 22;
+      const fy = h * f.ny + Math.cos(t * f.speed * 0.8 + f.phase) * 14;
+      const pulse = 0.45 + Math.sin(t * 3.4 + f.phase) * 0.4;
+      f.gfx.setPosition(fx, fy).setAlpha(pulse);
+      f.glow.setPosition(fx, fy).setAlpha(pulse * 0.35);
+    });
+
+    // Drifting woodland leaves
+    this.leaves.forEach((lf) => {
+      lf.x += (lf.vx + Math.sin(t * 1.6 + lf.phase) * 14) * dt;
+      lf.y += lf.vy * dt;
+      if (lf.x > w + 24) lf.x = -24;
+      if (lf.y > h + 24) {
+        lf.y = -20;
+        lf.x = Math.random() * w;
+      }
+      lf.gfx.setPosition(lf.x, lf.y).setRotation(Math.sin(t * 2 + lf.phase) * 0.7);
+    });
   }
 }

@@ -1,684 +1,879 @@
-import { createSeededRng } from '../save/SaveManager';
-import { EnemySpecies, EnemyVariant, MapDef } from '../types';
+import { EnemySpecies, MapDef, PowerUpId } from '../types';
 
 export interface GroundSegment {
   x: number;
   w: number;
-  y: number;
+  topY: number;
+  kind: 'grass' | 'wood_bridge' | 'metal' | 'stone' | 'ice';
 }
 
-export interface WaterZone {
-  x: number;
-  w: number;
-  y: number;
-  h: number;
-  isToxic?: boolean;
-  isMustard?: boolean;
-  isLava?: boolean;
-}
-
-export type PlatformKind = 'wood' | 'bridge' | 'breakable' | 'sinking' | 'moving' | 'conveyor';
-
-export interface PlatformDef {
+export interface PlatformBox {
   id: string;
   x: number;
   y: number;
   w: number;
   h: number;
-  kind: PlatformKind;
-  moveDx?: number;
-  moveDy?: number;
-  speed?: number;
-  conveyorSpeed?: number;
+  oneWay?: boolean;
+  moving?: boolean;
+  moveAxis?: 'x' | 'y';
+  moveRange?: number;
+  moveSpeed?: number;
+  origX: number;
+  origY: number;
 }
 
-export interface LadderDef {
+export interface WaterZone {
   x: number;
-  topY: number;
+  w: number;
+  surfaceY: number;
   bottomY: number;
+  toxic?: boolean;
 }
 
-export interface UndergroundRoomDef {
+export interface SecretRoom {
+  id: string;
   x: number;
   y: number;
   w: number;
   h: number;
-  entranceX: number;
-  exitX: number;
-  isSecret?: boolean;
+  discovered: boolean;
+  rewardText: string;
 }
 
-export interface PropPlacement {
-  key: string;
+export interface PropCrate {
+  id: string;
   x: number;
   y: number;
-  scale?: number;
-  destructible?: boolean;
-  explosive?: boolean;
-  hp?: number;
-  secretWall?: boolean;
+  kind: 'crate' | 'barrel_tnt' | 'hay_bale' | 'sign';
+  hp: number;
+  broken: boolean;
+  signText?: string;
 }
 
-export interface EnemySpawnDef {
+export interface DucklingCage {
+  id: string;
+  x: number;
+  y: number;
+  hp: number;
+  freed: boolean;
+}
+
+export interface GoldenEggPickup {
+  id: string;
+  x: number;
+  y: number;
+  collected: boolean;
+  value: number;
+}
+
+export type RaccoonBehavior = 'patrol' | 'charge' | 'jump' | 'throw';
+
+export interface EnemySpawnPoint {
   x: number;
   y: number;
   species: EnemySpecies;
-  variant?: EnemyVariant;
-  patrolMinX?: number;
-  patrolMaxX?: number;
+  patrolMinX: number;
+  patrolMaxX: number;
   inWater?: boolean;
+  behavior?: RaccoonBehavior;
 }
 
-export interface EggPlacement {
+export interface CheckpointFlag {
+  id: string;
   x: number;
   y: number;
+  sectionIndex: number;
+  label: string;
+  activated: boolean;
 }
 
-export interface CheckpointDef {
-  index: number;
+export interface BouncePad {
   x: number;
   y: number;
+  boostVy: number;
 }
 
-export interface CageDef {
+export interface CollapsingBridge {
+  id: string;
   x: number;
   y: number;
+  w: number;
+  h: number;
+  origY: number;
+  stepped: boolean;
+  stepTimer: number;
+  collapsed: boolean;
+  respawnTimer: number;
 }
 
-export interface LandmarkDef {
-  key: string;
+export interface ZiplineTrack {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+export interface MineCartObj {
+  id: string;
   x: number;
   y: number;
+  minX: number;
+  maxX: number;
+  speed: number;
+  dir: 1 | -1;
+}
+
+export interface SecretWall {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  hp: number;
+  broken: boolean;
+}
+
+export interface FallingHazard {
+  id: string;
+  triggerX: number;
+  x: number;
+  y: number;
+  vy: number;
+  kind: 'rock' | 'tree' | 'stalactite';
+  triggered: boolean;
+  fallen: boolean;
+}
+
+export interface PowerUpSpawn {
+  x: number;
+  y: number;
+  kind: PowerUpId;
+}
+
+export interface MinibossTrigger {
+  id: string;
+  triggerX: number;
+  arenaX: number;
+  bossX: number;
+}
+
+export type SceneryKind =
+  | 'barn'
+  | 'windmill'
+  | 'cypress'
+  | 'bush'
+  | 'sign'
+  | 'neon_sign'
+  | 'snow_pine'
+  | 'gear_pipe'
+  | 'mushroom'
+  | 'hollow_log'
+  | 'waterfall'
+  | 'cactus'
+  | 'mine_shaft'
+  | 'marquee'
+  | 'fountain'
+  | 'tombstone'
+  | 'lantern'
+  | 'race_gantry'
+  | 'cryo_tube'
+  | 'trailer'
+  | 'junk_pile'
+  | 'dog_house'
+  | 'lava_crack'
+  | 'ruined_building'
+  | 'broken_fence'
+  | 'graffiti_wall';
+
+export interface SceneryProp {
+  x: number;
+  y: number;
+  kind: SceneryKind;
   scale?: number;
-  isWindmill?: boolean;
-}
-
-export interface SkyPalette {
-  skyTop: number;
-  skyMid: number;
-  skyBot: number;
-  sunColor: number;
-  sunGlow: number;
-  sunXRatio: number;
-  sunY: number;
-  hasMoon: boolean;
-  hillFar: number;
-  hillNear: number;
-  grassTop: number;
-  dirtFill: number;
-  waterColor: number;
-  waterHighlight: number;
 }
 
 export interface SideScrollLevelData {
   worldWidth: number;
   worldHeight: number;
-  surfaceY: number;
+  baseGroundY: number;
+  spawnX: number;
+  spawnY: number;
   bossArenaX: number;
-  bossArenaRightX: number;
   bossSpawnX: number;
-  bossFloorY: number;
-  palette: SkyPalette;
-  groundSegments: GroundSegment[];
+  bossSpawnY: number;
+  miniboss?: MinibossTrigger;
+  sections: [number, number, number]; // Start X of sections 1, 2, 3
+  grounds: GroundSegment[];
+  platforms: PlatformBox[];
   waterZones: WaterZone[];
-  platforms: PlatformDef[];
-  ladders: LadderDef[];
-  undergroundRooms: UndergroundRoomDef[];
-  props: PropPlacement[];
-  enemies: EnemySpawnDef[];
-  eggs: EggPlacement[];
-  checkpoints: CheckpointDef[];
-  cages: CageDef[];
-  landmarks: LandmarkDef[];
-  hasCattails: boolean;
+  secrets: SecretRoom[];
+  crates: PropCrate[];
+  cages: DucklingCage[];
+  goldenEggs: GoldenEggPickup[];
+  enemySpawns: EnemySpawnPoint[];
+  checkpoints: CheckpointFlag[];
+  bouncePads: BouncePad[];
+  collapsingBridges: CollapsingBridge[];
+  ziplines: ZiplineTrack[];
+  mineCarts: MineCartObj[];
+  secretWalls: SecretWall[];
+  fallingHazards: FallingHazard[];
+  powerUps: PowerUpSpawn[];
+  scenery: SceneryProp[];
 }
 
-function getPaletteForMap(mapDef: MapDef): SkyPalette {
-  switch (mapDef.propType) {
-    case 'sunset_farm':
-    case 'farm':
-    case 'pond':
-      return {
-        skyTop: 0x2a1438,
-        skyMid: 0xb93829,
-        skyBot: 0xfb923c,
-        sunColor: 0xfef08a,
-        sunGlow: 0xf97316,
-        sunXRatio: 0.72,
-        sunY: 215,
-        hasMoon: false,
-        hillFar: 0x3b2d44,
-        hillNear: 0x263f24,
-        grassTop: 0x65a30d,
-        dirtFill: 0x6b3e21,
-        waterColor: 0x1e5c4e,
-        waterHighlight: 0xfdba74,
-      };
-    case 'dark_swamp':
-    case 'swamp':
-    case 'forest':
-      return {
-        skyTop: 0x0b1f1c,
-        skyMid: 0x1a3b34,
-        skyBot: 0x3f6b58,
-        sunColor: 0xd9f99d,
-        sunGlow: 0x4ade80,
-        sunXRatio: 0.68,
-        sunY: 190,
-        hasMoon: true,
-        hillFar: 0x142a22,
-        hillNear: 0x1d3b29,
-        grassTop: 0x4d7c0f,
-        dirtFill: 0x45311c,
-        waterColor: 0x134e4a,
-        waterHighlight: 0x86efac,
-      };
-    case 'neon_city':
-    case 'town':
-    case 'sewer':
-      return {
-        skyTop: 0x0f0c29,
-        skyMid: 0x302b63,
-        skyBot: 0x701a75,
-        sunColor: 0xf9a8d4,
-        sunGlow: 0xec4899,
-        sunXRatio: 0.76,
-        sunY: 185,
-        hasMoon: true,
-        hillFar: 0x1e1b4b,
-        hillNear: 0x0f172a,
-        grassTop: 0x475569,
-        dirtFill: 0x1e293b,
-        waterColor: 0x3b0764,
-        waterHighlight: 0xf472b6,
-      };
-    case 'mountain_bunker':
-    case 'snow':
-      return {
-        skyTop: 0x0f2537,
-        skyMid: 0x1e4e6e,
-        skyBot: 0x7dd3fc,
-        sunColor: 0xf8fafc,
-        sunGlow: 0xbae6fd,
-        sunXRatio: 0.66,
-        sunY: 190,
-        hasMoon: false,
-        hillFar: 0x475569,
-        hillNear: 0x334155,
-        grassTop: 0xe2e8f0,
-        dirtFill: 0x475569,
-        waterColor: 0x0369a1,
-        waterHighlight: 0xe0f2fe,
-      };
-    case 'cemetery':
-    case 'area51':
-      return {
-        skyTop: 0x090b1a,
-        skyMid: 0x1e1b4b,
-        skyBot: 0x4338ca,
-        sunColor: 0xe0e7ff,
-        sunGlow: 0x818cf8,
-        sunXRatio: 0.74,
-        sunY: 175,
-        hasMoon: true,
-        hillFar: 0x1e293b,
-        hillNear: 0x111827,
-        grassTop: 0x4b5563,
-        dirtFill: 0x1f2937,
-        waterColor: 0x312e81,
-        waterHighlight: 0xa5b4fc,
-      };
-    default:
-      return {
-        skyTop: 0x290c14,
-        skyMid: 0x7f1d1d,
-        skyBot: 0xea580c,
-        sunColor: 0xfef08a,
-        sunGlow: 0xf59e0b,
-        sunXRatio: 0.7,
-        sunY: 195,
-        hasMoon: false,
-        hillFar: 0x3f231f,
-        hillNear: 0x291815,
-        grassTop: 0x65a30d,
-        dirtFill: 0x451a03,
-        waterColor: 0x1e3a5f,
-        waterHighlight: 0xfbbf24,
-      };
-  }
+function seededRand(seed: number): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
 }
 
-export function buildSideScrollLevel(mapDef: MapDef, bossOnly?: boolean): SideScrollLevelData {
-  const worldHeight = 1180;
-  const surfaceY = 760;
-  const palette = getPaletteForMap(mapDef);
+const POWERUP_POOL: PowerUpId[] = [
+  'golden_duck',
+  'rapid_quack',
+  'super_duck',
+  'bread_magnet',
+  'double_damage',
+  'speed_duck',
+  'extra_life',
+];
 
-  if (bossOnly) {
-    const w = 1600;
-    return {
-      worldWidth: w,
-      worldHeight,
-      surfaceY,
-      bossArenaX: 60,
-      bossArenaRightX: w - 60,
-      bossSpawnX: 1120,
-      bossFloorY: surfaceY,
-      palette,
-      groundSegments: [{ x: 0, w, y: surfaceY }],
-      waterZones: [],
-      platforms: [
-        { id: 'ba_l', x: 260, y: surfaceY - 145, w: 220, h: 24, kind: 'wood' },
-        { id: 'ba_c', x: 670, y: surfaceY - 220, w: 260, h: 24, kind: 'wood' },
-        { id: 'ba_r', x: 1120, y: surfaceY - 145, w: 220, h: 24, kind: 'wood' },
-      ],
-      ladders: [],
-      undergroundRooms: [],
-      props: [
-        { key: 'art_explosive_barrel', x: 430, y: surfaceY, destructible: true, explosive: true, hp: 30 },
-        { key: 'art_explosive_barrel', x: 1180, y: surfaceY, destructible: true, explosive: true, hp: 30 },
-        { key: 'art_crate', x: 560, y: surfaceY, destructible: true, hp: 40 },
-      ],
-      enemies: [],
-      eggs: [
-        { x: 330, y: surfaceY - 185 },
-        { x: 760, y: surfaceY - 260 },
-        { x: 820, y: surfaceY - 260 },
-        { x: 1200, y: surfaceY - 185 },
-      ],
-      checkpoints: [],
-      cages: [],
-      landmarks: [
-        ...(mapDef.propType === 'sunset_farm' || mapDef.propType === 'farm' || mapDef.propType === 'pond'
-          ? []
-          : [
-              {
-                key:
-                  mapDef.propType === 'dark_swamp'
-                    ? 'ss_swamp_cabin'
-                    : mapDef.propType === 'neon_city'
-                      ? 'ss_factory_neon'
-                      : 'ss_military_bunker',
-                x: 240,
-                y: surfaceY,
-                scale: 0.95,
-              },
-            ]),
-      ],
-      hasCattails: mapDef.propType === 'sunset_farm' || mapDef.propType === 'dark_swamp',
-    };
-  }
+export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollLevelData {
+  const isCampaignWorld = typeof mapDef.worldNumber === 'number';
+  const lvlNum = mapDef.worldNumber || mapDef.levelNumber || 1;
+  const rng = seededRand(lvlNum * 7919 + 421);
 
-  // Full 6200px Side-Scrolling Multi-Section Campaign / Classic Level!
-  const worldWidth = 6200;
-  const bossArenaX = 5080;
-  const bossArenaRightX = 6120;
-  const bossSpawnX = 5760;
+  const worldWidth = isCampaignWorld ? 14200 : 7800;
+  const worldHeight = 1040;
+  const baseGroundY = 690;
 
-  if (mapDef.id === 'backyard_boxing') {
-    // LEVEL 1: THE RACCOON RUN — faithfully matches the reference screenshot right from spawn!
-    return {
-      worldWidth,
-      worldHeight,
-      surfaceY,
-      bossArenaX,
-      bossArenaRightX,
-      bossSpawnX,
-      bossFloorY: surfaceY,
-      palette,
-      groundSegments: [
-        { x: 0, w: 660, y: surfaceY }, // Barn & Pete spawn bank
-        { x: 1090, w: 690, y: surfaceY }, // Haystack & crate ridge
-        { x: 2040, w: 720, y: surfaceY }, // Windmill meadow + tunnel entry
-        { x: 3060, w: 660, y: surfaceY }, // Broken bridges over gator creek
-        { x: 4010, w: 540, y: surfaceY }, // Second farm outpost
-        { x: 4820, w: 1380, y: surfaceY }, // Lead-in + Backyard Boxing Arena
-      ],
-      waterZones: [
-        { x: 640, w: 470, y: surfaceY + 38, h: 180 }, // Bridge creek #1 with lurking alligator!
-        { x: 1760, w: 300, y: surfaceY + 42, h: 180 }, // Creek #2
-        { x: 2740, w: 340, y: surfaceY + 40, h: 180 }, // Creek #3
-        { x: 3700, w: 330, y: surfaceY + 40, h: 180 }, // Creek #4
-        { x: 4530, w: 310, y: surfaceY + 42, h: 180 }, // Final moat before Boxing Ring
-      ],
-      platforms: [
-        // Reference screenshot's wooden bridge + 3-egg elevated timber platform + right high tower!
-        { id: 'l1_br1', x: 650, y: surfaceY - 4, w: 450, h: 26, kind: 'bridge' },
-        { id: 'l1_plat1', x: 750, y: surfaceY - 155, w: 250, h: 24, kind: 'wood' },
-        { id: 'l1_tower1', x: 1085, y: surfaceY - 185, w: 345, h: 26, kind: 'wood' },
-        { id: 'l1_high1', x: 1470, y: surfaceY - 265, w: 210, h: 22, kind: 'wood' },
-        { id: 'l1_br2', x: 1775, y: surfaceY - 4, w: 270, h: 26, kind: 'breakable' },
-        { id: 'l1_mv1', x: 2280, y: surfaceY - 165, w: 190, h: 22, kind: 'moving', moveDx: 210, speed: 95 },
-        { id: 'l1_sink1', x: 2770, y: surfaceY + 8, w: 140, h: 22, kind: 'sinking' },
-        { id: 'l1_sink2', x: 2925, y: surfaceY + 6, w: 140, h: 22, kind: 'sinking' },
-        { id: 'l1_high2', x: 3240, y: surfaceY - 175, w: 260, h: 24, kind: 'wood' },
-        { id: 'l1_high3', x: 3540, y: surfaceY - 280, w: 210, h: 22, kind: 'wood' },
-        { id: 'l1_br3', x: 3715, y: surfaceY - 4, w: 300, h: 26, kind: 'bridge' },
-        { id: 'l1_mv2', x: 4220, y: surfaceY - 150, w: 180, h: 22, kind: 'moving', moveDy: -115, speed: 85 },
-        { id: 'l1_br4', x: 4545, y: surfaceY - 4, w: 280, h: 26, kind: 'breakable' },
-        // Boss arena tactical boxing corner platforms
-        { id: 'l1_ba_l', x: 5220, y: surfaceY - 155, w: 220, h: 24, kind: 'wood' },
-        { id: 'l1_ba_c', x: 5560, y: surfaceY - 245, w: 240, h: 24, kind: 'wood' },
-        { id: 'l1_ba_r', x: 5890, y: surfaceY - 155, w: 210, h: 24, kind: 'wood' },
-      ],
-      ladders: [
-        { x: 1180, topY: surfaceY - 185, bottomY: surfaceY },
-        { x: 2440, topY: surfaceY, bottomY: surfaceY + 250 }, // Underground Bunker Tunnel!
-        { x: 2660, topY: surfaceY, bottomY: surfaceY + 250 },
-        { x: 3290, topY: surfaceY - 175, bottomY: surfaceY },
-      ],
-      undergroundRooms: [
-        { x: 2180, y: surfaceY + 130, w: 620, h: 150, entranceX: 2440, exitX: 2660, isSecret: true },
-      ],
-      props: [
-        // Reference image foreground props near barn & platforms!
-        { key: 'art_hay_bale', x: 96, y: surfaceY, scale: 0.62, destructible: true, hp: 40 },
-        { key: 'art_crate', x: 196, y: surfaceY, scale: 0.45, destructible: true, hp: 35 },
-        { key: 'art_hay_bale', x: 1118, y: surfaceY, scale: 0.52, destructible: true, hp: 45 },
-        { key: 'art_explosive_barrel', x: 1325, y: surfaceY - 185, scale: 0.46, destructible: true, explosive: true, hp: 25 },
-        { key: 'art_explosive_barrel', x: 1380, y: surfaceY - 185, scale: 0.46, destructible: true, explosive: true, hp: 25 },
-        { key: 'art_crate', x: 1580, y: surfaceY, scale: 0.45, destructible: true, hp: 40 },
-        { key: 'prop_cracked_wall', x: 2310, y: surfaceY + 250, destructible: true, hp: 60, secretWall: true },
-        { key: 'art_explosive_barrel', x: 3180, y: surfaceY, scale: 0.46, destructible: true, explosive: true, hp: 25 },
-        { key: 'art_hay_bale', x: 3420, y: surfaceY, scale: 0.56, destructible: true, hp: 40 },
-        { key: 'art_crate', x: 4160, y: surfaceY, scale: 0.45, destructible: true, hp: 40 },
-        { key: 'art_explosive_barrel', x: 4380, y: surfaceY, scale: 0.46, destructible: true, explosive: true, hp: 25 },
-        { key: 'art_explosive_barrel', x: 5400, y: surfaceY, scale: 0.48, destructible: true, explosive: true, hp: 30 },
-        { key: 'art_explosive_barrel', x: 5840, y: surfaceY, scale: 0.48, destructible: true, explosive: true, hp: 30 },
-      ],
-      enemies: [
-        // Visible right away across the first wooden bridge & upper tower (reference screenshot!)
-        { x: 870, y: surfaceY - 10, species: 'raccoon', patrolMinX: 670, patrolMaxX: 1080 },
-        { x: 1200, y: surfaceY - 190, species: 'raccoon', patrolMinX: 1100, patrolMaxX: 1400 },
-        { x: 1330, y: surfaceY - 10, species: 'raccoon', patrolMinX: 1120, patrolMaxX: 1700 },
-        { x: 875, y: surfaceY + 46, species: 'alligator', patrolMinX: 700, patrolMaxX: 1040, inWater: true },
-        { x: 1560, y: surfaceY - 275, species: 'hawk', patrolMinX: 1380, patrolMaxX: 1780 },
-        { x: 2180, y: surfaceY - 10, species: 'raccoon_armored', patrolMinX: 2060, patrolMaxX: 2660 },
-        { x: 2580, y: surfaceY - 10, species: 'snake', patrolMinX: 2420, patrolMaxX: 2740 },
-        { x: 2290, y: surfaceY + 245, species: 'raccoon', patrolMinX: 2200, patrolMaxX: 2760 }, // Tunnel guard
-        { x: 1900, y: surfaceY + 48, species: 'alligator', patrolMinX: 1780, patrolMaxX: 2040, inWater: true },
-        { x: 3250, y: surfaceY - 10, species: 'turtle', patrolMinX: 3080, patrolMaxX: 3650 },
-        { x: 3360, y: surfaceY - 180, species: 'raccoon', patrolMinX: 3250, patrolMaxX: 3490 },
-        { x: 3620, y: surfaceY - 340, species: 'hawk', patrolMinX: 3350, patrolMaxX: 3900 },
-        { x: 4160, y: surfaceY - 10, species: 'raccoon_armored', patrolMinX: 4040, patrolMaxX: 4500 },
-        { x: 4440, y: surfaceY - 10, species: 'boar', patrolMinX: 4180, patrolMaxX: 4520 },
-        { x: 4920, y: surfaceY - 10, species: 'raccoon', patrolMinX: 4840, patrolMaxX: 5060 },
-      ],
-      eggs: [
-        // 3 Golden Eggs floating right over the wooden bridge platform like the reference image!
-        { x: 805, y: surfaceY - 205 },
-        { x: 875, y: surfaceY - 205 },
-        { x: 945, y: surfaceY - 205 },
-        { x: 1525, y: surfaceY - 315 },
-        { x: 1605, y: surfaceY - 315 },
-        // Hidden underground secret stash!
-        { x: 2250, y: surfaceY + 205 },
-        { x: 2320, y: surfaceY + 205 },
-        { x: 2390, y: surfaceY + 205 },
-        { x: 3610, y: surfaceY - 330 },
-        { x: 3675, y: surfaceY - 330 },
-        { x: 4290, y: surfaceY - 280 },
-      ],
-      checkpoints: [
-        { index: 1, x: 2090, y: surfaceY },
-        { index: 2, x: 4060, y: surfaceY },
-      ],
-      cages: [
-        { x: 1575, y: surfaceY - 265 },
-        { x: 3650, y: surfaceY - 280 },
-      ],
-      landmarks: [
-        // Opening farmstead uses the hand-painted parallax sunset_farm illustration; further sections feature outposts!
-        { key: 'ss_windmill_tower', x: 2240, y: surfaceY - 40, scale: 1.0, isWindmill: true },
-        { key: 'ss_barn_red', x: 2560, y: surfaceY, scale: 0.95 },
-        { key: 'ss_windmill_tower', x: 4320, y: surfaceY - 40, scale: 1.1, isWindmill: true },
-      ],
-      hasCattails: true,
-    };
-  }
+  const bossArenaX = worldWidth - 1520;
+  const minibossArenaX = isCampaignWorld ? 4700 : 3200;
 
-  // Deterministic, rich handcrafted-feel multi-section generator for Levels 2-4 and all Classic Pond regions!
-  const rng = createSeededRng(`sidescroll_${mapDef.id}_v2`);
-  const groundSegments: GroundSegment[] = [];
+  const grounds: GroundSegment[] = [];
+  const platforms: PlatformBox[] = [];
   const waterZones: WaterZone[] = [];
-  const platforms: PlatformDef[] = [];
-  const ladders: LadderDef[] = [];
-  const undergroundRooms: UndergroundRoomDef[] = [];
-  const props: PropPlacement[] = [];
-  const enemies: EnemySpawnDef[] = [];
-  const eggs: EggPlacement[] = [];
-  const checkpoints: CheckpointDef[] = [
-    { index: 1, x: 2150, y: surfaceY },
-    { index: 2, x: 4050, y: surfaceY },
+  const secrets: SecretRoom[] = [];
+  const crates: PropCrate[] = [];
+  const cages: DucklingCage[] = [];
+  const goldenEggs: GoldenEggPickup[] = [];
+  const enemySpawns: EnemySpawnPoint[] = [];
+  const checkpoints: CheckpointFlag[] = [];
+  const bouncePads: BouncePad[] = [];
+  const collapsingBridges: CollapsingBridge[] = [];
+  const ziplines: ZiplineTrack[] = [];
+  const mineCarts: MineCartObj[] = [];
+  const secretWalls: SecretWall[] = [];
+  const fallingHazards: FallingHazard[] = [];
+  const powerUps: PowerUpSpawn[] = [];
+  const scenery: SceneryProp[] = [];
+
+  const groundKindForMap: GroundSegment['kind'] =
+    mapDef.id === 'world_3_neon_city' ||
+    mapDef.id === 'world_1_industrial' ||
+    mapDef.id === 'world_7_turbo_speedway' ||
+    mapDef.id === 'world_9_secret_lab' ||
+    mapDef.id === 'trash_panda_territory'
+      ? 'metal'
+      : mapDef.id === 'the_final_quackdown'
+      ? 'ice'
+      : mapDef.id === 'world_4_desert_canyon' || mapDef.id === 'world_6_purple_mountain'
+      ? 'stone'
+      : 'grass';
+
+  const SIGN_QUIPS = [
+    'NO DUCKS',
+    'FREE BREAD?',
+    'TRASH ONLY',
+    'KEEP OUT!',
+    'BEWARE DAWG',
+    'QUACK ZONE',
+    'BOSS AHEAD',
+    'DANGER!',
   ];
-  const cages: CageDef[] = [];
-  const landmarks: LandmarkDef[] = [];
 
-  const mainLandmark =
-    mapDef.propType === 'dark_swamp' || mapDef.propType === 'swamp'
-      ? 'ss_swamp_cabin'
-      : mapDef.propType === 'neon_city' || mapDef.propType === 'town' || mapDef.propType === 'sewer'
-        ? 'ss_factory_neon'
-        : mapDef.propType === 'mountain_bunker' || mapDef.propType === 'snow' || mapDef.propType === 'area51'
-          ? 'ss_military_bunker'
-          : 'ss_barn_red';
+  const worldSceneryKinds = (): SceneryKind[] => {
+    switch (mapDef.id) {
+      case 'world_1_industrial':
+        return ['gear_pipe', 'broken_fence', 'gear_pipe', 'ruined_building'];
+      case 'world_2_mutant_farm':
+        return ['cypress', 'mushroom', 'hollow_log', 'waterfall', 'broken_fence'];
+      case 'world_3_neon_city':
+        return ['neon_sign', 'graffiti_wall', 'ruined_building', 'neon_sign'];
+      case 'world_4_desert_canyon':
+        return ['cactus', 'mine_shaft', 'broken_fence', 'waterfall'];
+      case 'world_5_golden_casino':
+        return ['marquee', 'fountain', 'neon_sign', 'lantern'];
+      case 'world_6_purple_mountain':
+        return ['tombstone', 'lantern', 'waterfall', 'snow_pine'];
+      case 'world_7_turbo_speedway':
+        return ['race_gantry', 'broken_fence', 'neon_sign', 'gear_pipe'];
+      case 'world_8_duck_sanctuary':
+        return ['cypress', 'mushroom', 'hollow_log', 'waterfall'];
+      case 'world_9_secret_lab':
+        return ['snow_pine', 'cryo_tube', 'waterfall', 'gear_pipe'];
+      case 'world_10_trailer_park':
+        return ['trailer', 'junk_pile', 'dog_house', 'lava_crack', 'ruined_building', 'broken_fence'];
+      case 'swamp_of_no_return':
+        return ['cypress', 'hollow_log', 'mushroom', 'waterfall'];
+      case 'trash_panda_territory':
+        return ['neon_sign', 'graffiti_wall', 'junk_pile'];
+      case 'the_final_quackdown':
+        return ['snow_pine', 'cryo_tube', 'broken_fence'];
+      default:
+        return ['cypress', 'broken_fence', 'mushroom'];
+    }
+  };
+  const biomeProps = worldSceneryKinds();
 
-  landmarks.push({ key: mainLandmark, x: 2520, y: surfaceY, scale: 0.95 });
-  if (mapDef.propType === 'sunset_farm' || mapDef.propType === 'farm') {
-    landmarks.push({ key: 'ss_windmill_tower', x: 1420, y: surfaceY - 50, scale: 1.0, isWindmill: true });
+  // Scenery props across the whole level (varied starting landmarks per biome)
+  if (mapDef.id === 'world_1_industrial') {
+    scenery.push({ x: 250, y: baseGroundY, kind: 'gear_pipe', scale: 1.0 });
+    scenery.push({ x: 760, y: baseGroundY, kind: 'ruined_building', scale: 0.95 });
+  } else if (mapDef.id === 'world_10_trailer_park') {
+    scenery.push({ x: 260, y: baseGroundY, kind: 'trailer', scale: 1.0 });
+    scenery.push({ x: 780, y: baseGroundY, kind: 'dog_house', scale: 0.95 });
+  } else {
+    scenery.push({ x: 260, y: baseGroundY, kind: 'barn', scale: 1.0 });
+    if (lvlNum % 2 === 1) {
+      scenery.push({ x: 860, y: baseGroundY - 12, kind: 'windmill', scale: 0.95 });
+    }
   }
 
-  // Build 6 ground sections separated by water/hazard chasms bridged by themed platforms
-  const sectionBounds = [
-    { x: 0, w: 680 },
-    { x: 1050, w: 690 },
-    { x: 2040, w: 720 },
-    { x: 3060, w: 690 },
-    { x: 4000, w: 580 },
-    { x: 4820, w: 1380 },
-  ];
+  // Strictly separate land/platform enemies from aquatic-only enemies (alligator!)
+  const landSpecies = mapDef.enemies.filter((sp) => {
+    return sp !== 'alligator' && sp !== 'hawk' && sp !== 'owl' && sp !== 'bat';
+  });
+  const raccoonFamily: EnemySpecies[] = (['raccoon', 'trash_raccoon', 'grenade_raccoon', 'ninja_raccoon', 'armored_raccoon'] as EnemySpecies[]).filter(
+    (r) => mapDef.enemies.includes(r)
+  );
+  const flyingSpecies = mapDef.enemies.filter(
+    (sp) => sp === 'hawk' || sp === 'owl' || sp === 'bat'
+  );
+  const hasAlligators = mapDef.enemies.includes('alligator');
 
-  const isToxic = mapDef.propType === 'sewer' || mapDef.propType === 'neon_city';
-  const isMustard = mapDef.propType === 'mountain_bunker' || mapDef.propType === 'bread_kingdom';
-  const isLava = mapDef.propType === 'jurassic' || mapDef.propType === 'kingdom';
+  const pickLand = (preferRaccoon = false): EnemySpecies => {
+    if (preferRaccoon) {
+      if (raccoonFamily.length > 0) return raccoonFamily[Math.floor(rng() * raccoonFamily.length)];
+      return rng() < 0.72 ? 'raccoon' : 'grenade_raccoon';
+    }
+    return landSpecies.length > 0
+      ? landSpecies[Math.floor(rng() * landSpecies.length)]
+      : 'raccoon';
+  };
 
-  sectionBounds.forEach((seg, sIdx) => {
-    groundSegments.push({ x: seg.x, w: seg.w, y: surfaceY });
+  const behaviors: RaccoonBehavior[] = ['patrol', 'charge', 'jump', 'throw'];
 
-    if (sIdx < sectionBounds.length - 1) {
-      const next = sectionBounds[sIdx + 1];
-      const gapX = seg.x + seg.w - 20;
-      const gapW = next.x - gapX + 20;
+  // Build progressive terrain chunks up to bossArenaX
+  let cursorX = 0;
+  let chunkIdx = 0;
+
+  while (cursorX < bossArenaX - 240) {
+    chunkIdx++;
+    const nearMiniboss = Math.abs(cursorX - minibossArenaX) < 520;
+    const isWaterGap =
+      !nearMiniboss &&
+      chunkIdx > 1 &&
+      chunkIdx % 3 === 0 &&
+      cursorX + 680 < bossArenaX - 200;
+
+    if (isWaterGap) {
+      const gapW = 390 + Math.floor(rng() * 140);
+      const waterY = baseGroundY + 34;
+
       waterZones.push({
-        x: gapX,
+        x: cursorX,
         w: gapW,
-        y: surfaceY + 42,
-        h: 170,
-        isToxic,
-        isMustard,
-        isLava,
+        surfaceY: waterY,
+        bottomY: baseGroundY + 170,
+        toxic: mapDef.id === 'world_9_secret_lab' || mapDef.id === 'swamp_of_no_return',
       });
 
-      // Span gap with themed bridge / sinking logs / moving platform
-      if (sIdx === 0 || sIdx === 3) {
-        platforms.push({
-          id: `${mapDef.id}_br_${sIdx}`,
-          x: gapX + 10,
-          y: surfaceY - 4,
-          w: gapW - 20,
-          h: 26,
-          kind: sIdx === 3 ? 'breakable' : 'bridge',
-        });
-        platforms.push({
-          id: `${mapDef.id}_hi_${sIdx}`,
-          x: gapX + gapW * 0.22,
-          y: surfaceY - 155,
-          w: 220,
-          h: 24,
-          kind: 'wood',
-        });
-        for (let e = 0; e < 3; e++) {
-          eggs.push({ x: gapX + gapW * 0.22 + 45 + e * 62, y: surfaceY - 202 });
-        }
-      } else if (sIdx === 1) {
-        platforms.push({
-          id: `${mapDef.id}_sink_${sIdx}a`,
-          x: gapX + 24,
-          y: surfaceY + 8,
-          w: 135,
+      // Every odd water gap uses a collapsing bridge or a wooden bridge + upper moving/zipline path
+      if (chunkIdx % 6 === 0) {
+        collapsingBridges.push({
+          id: `col_${chunkIdx}`,
+          x: cursorX + 18,
+          y: baseGroundY + 2,
+          w: gapW - 36,
           h: 22,
-          kind: mapDef.propType === 'dark_swamp' || mapDef.propType === 'swamp' ? 'sinking' : 'breakable',
+          origY: baseGroundY + 2,
+          stepped: false,
+          stepTimer: 0,
+          collapsed: false,
+          respawnTimer: 0,
         });
-        platforms.push({
-          id: `${mapDef.id}_sink_${sIdx}b`,
-          x: gapX + 175,
-          y: surfaceY + 6,
-          w: 135,
-          h: 22,
-          kind: mapDef.propType === 'dark_swamp' || mapDef.propType === 'swamp' ? 'sinking' : 'wood',
+        ziplines.push({
+          x1: cursorX + 10,
+          y1: baseGroundY - 175,
+          x2: cursorX + gapW - 10,
+          y2: baseGroundY - 140,
         });
       } else {
-        platforms.push({
-          id: `${mapDef.id}_mv_${sIdx}`,
-          x: gapX + 25,
-          y: surfaceY - 12,
-          w: 160,
-          h: 22,
-          kind: 'moving',
-          moveDx: Math.max(120, gapW - 200),
-          speed: 95,
+        grounds.push({
+          x: cursorX + 10,
+          w: gapW - 20,
+          topY: baseGroundY + 2,
+          kind: 'wood_bridge',
         });
+        // Raccoon bridge sentry on solid wooden bridges!
+        if (chunkIdx % 2 === 1) {
+          enemySpawns.push({
+            x: cursorX + gapW * 0.55,
+            y: baseGroundY - 26,
+            species: pickLand(true),
+            patrolMinX: cursorX + 36,
+            patrolMaxX: cursorX + gapW - 36,
+            inWater: false,
+            behavior: chunkIdx % 4 === 1 ? 'throw' : 'jump',
+          });
+        }
       }
 
-      // Water predator lurking beneath bridge!
-      if (mapDef.enemies.includes('alligator') || mapDef.enemies.includes('fish')) {
-        const wSpec = mapDef.enemies.includes('alligator') ? 'alligator' : 'fish';
-        enemies.push({
-          x: gapX + gapW * 0.5,
-          y: surfaceY + 46,
-          species: wSpec,
-          patrolMinX: gapX + 40,
-          patrolMaxX: gapX + gapW - 40,
+      // Elevated wooden platform above gap with Golden Eggs
+      platforms.push({
+        id: `gap_plat_${chunkIdx}`,
+        x: cursorX + gapW * 0.24,
+        y: baseGroundY - 140,
+        w: Math.max(150, gapW * 0.52),
+        h: 22,
+        oneWay: true,
+        moving: chunkIdx % 9 === 0,
+        moveAxis: 'x',
+        moveRange: 85,
+        moveSpeed: 1.5,
+        origX: cursorX + gapW * 0.24,
+        origY: baseGroundY - 140,
+      });
+
+      goldenEggs.push(
+        { id: `egg_w_${chunkIdx}_1`, x: cursorX + gapW * 0.4, y: baseGroundY - 184, collected: false, value: 1 },
+        { id: `egg_w_${chunkIdx}_2`, x: cursorX + gapW * 0.6, y: baseGroundY - 184, collected: false, value: 1 }
+      );
+
+      // ALLIGATORS ONLY IN WATER ZONES (strictly clamped to water surface & bounds!)
+      if (hasAlligators || chunkIdx % 2 === 0) {
+        enemySpawns.push({
+          x: cursorX + gapW * 0.5,
+          y: waterY + 24,
+          species: 'alligator',
+          patrolMinX: cursorX + 42,
+          patrolMaxX: cursorX + gapW - 42,
           inWater: true,
         });
       }
-    }
 
-    // Elevated platforms & crates per land segment
-    if (sIdx < 5 && sIdx > 0) {
-      const midX = seg.x + seg.w * 0.35;
-      platforms.push({
-        id: `${mapDef.id}_tier_${sIdx}`,
-        x: midX,
-        y: surfaceY - 165,
-        w: 250,
-        h: 24,
-        kind: mapDef.propType === 'neon_city' && sIdx % 2 === 0 ? 'conveyor' : 'wood',
-        conveyorSpeed: 95,
-      });
-      if (sIdx === 1 || sIdx === 3) {
-        ladders.push({ x: midX + 60, topY: surfaceY - 165, bottomY: surfaceY });
-      }
-      if (sIdx === 2) {
-        // Underground Secret Tunnel!
-        ladders.push({ x: seg.x + 260, topY: surfaceY, bottomY: surfaceY + 245 });
-        ladders.push({ x: seg.x + 510, topY: surfaceY, bottomY: surfaceY + 245 });
-        undergroundRooms.push({
-          x: seg.x + 110,
-          y: surfaceY + 128,
-          w: 560,
-          h: 150,
-          entranceX: seg.x + 260,
-          exitX: seg.x + 510,
-          isSecret: true,
-        });
-        props.push({
-          key: 'prop_cracked_wall',
-          x: seg.x + 165,
-          y: surfaceY + 245,
-          destructible: true,
-          hp: 65,
-          secretWall: true,
-        });
-        eggs.push({ x: seg.x + 135, y: surfaceY + 205 });
-        eggs.push({ x: seg.x + 200, y: surfaceY + 205 });
-        eggs.push({ x: seg.x + 360, y: surfaceY + 205 });
-      }
+      cursorX += gapW;
+    } else {
+      const segW = nearMiniboss ? 1100 : 720 + Math.floor(rng() * 340);
+      const stepOffset =
+        chunkIdx === 1 || nearMiniboss
+          ? 0
+          : chunkIdx % 4 === 1
+          ? -44
+          : chunkIdx % 4 === 2
+          ? -18
+          : 0;
+      const segTopY = baseGroundY + stepOffset;
 
-      // Props & Explosive Barrels
-      props.push({
-        key: sIdx % 2 === 0 ? 'art_crate' : 'art_hay_bale',
-        x: seg.x + 115,
-        y: surfaceY,
-        scale: sIdx % 2 === 0 ? 0.45 : 0.56,
-        destructible: true,
-        hp: 40,
-      });
-      props.push({
-        key: 'art_explosive_barrel',
-        x: midX + 185,
-        y: surfaceY - 165,
-        scale: 0.46,
-        destructible: true,
-        explosive: true,
-        hp: 25,
+      grounds.push({
+        x: cursorX,
+        w: segW,
+        topY: segTopY,
+        kind: groundKindForMap,
       });
 
-      // Spawn 2-3 varied enemies along this segment
-      const count = 2 + (sIdx % 2);
-      for (let e = 0; e < count; e++) {
-        const sp = mapDef.enemies[Math.floor(rng() * mapDef.enemies.length)] || 'raccoon';
-        const isFlyer = sp === 'hawk' || sp === 'owl';
-        enemies.push({
-          x: seg.x + 130 + e * 180,
-          y: isFlyer ? surfaceY - 260 : e === 1 ? surfaceY - 175 : surfaceY - 10,
-          species: sp,
-          variant: sIdx >= 3 && rng() < 0.25 ? 'elite' : 'normal',
-          patrolMinX: seg.x + 40,
-          patrolMaxX: seg.x + seg.w - 40,
+      // Rich varied world-specific scenery props across every chunk
+      if (chunkIdx > 1 || cursorX > 500) {
+        const pKind = biomeProps[(chunkIdx + lvlNum) % biomeProps.length];
+        scenery.push({
+          x: cursorX + 115 + Math.floor(rng() * 140),
+          y: segTopY,
+          kind: pKind,
+          scale: 0.88 + rng() * 0.28,
+        });
+        if (segW > 820) {
+          const pKind2 = biomeProps[(chunkIdx + lvlNum + 2) % biomeProps.length];
+          scenery.push({
+            x: cursorX + segW - 180 - Math.floor(rng() * 80),
+            y: segTopY,
+            kind: pKind2,
+            scale: 0.84 + rng() * 0.25,
+          });
+        }
+      }
+
+      // Destructible Wooden Sign in select chunks!
+      if (!nearMiniboss && chunkIdx % 3 === 1) {
+        crates.push({
+          id: `sign_${chunkIdx}`,
+          x: cursorX + 105,
+          y: segTopY,
+          kind: 'sign',
+          hp: 18,
+          broken: false,
+          signText: SIGN_QUIPS[(chunkIdx + lvlNum) % SIGN_QUIPS.length],
         });
       }
-    }
-  });
 
-  // Duckling rescue cages on elevated tiers
-  for (let c = 0; c < Math.min(3, mapDef.ducklingsToRescue); c++) {
-    const plat = platforms[c * 2 + 1] || platforms[0];
-    if (plat) {
-      cages.push({ x: plat.x + plat.w * 0.5, y: plat.y });
+      // Platforms & verticality (avoid cluttering inside miniboss arena center)
+      if (!nearMiniboss && chunkIdx > 1) {
+        const pW = 210 + Math.floor(rng() * 90);
+        const pX = cursorX + 130 + rng() * Math.max(40, segW - pW - 220);
+        const pY = segTopY - (125 + Math.floor(rng() * 35));
+        const isMovingY = chunkIdx % 5 === 0;
+
+        platforms.push({
+          id: `plat_${chunkIdx}_a`,
+          x: pX,
+          y: pY,
+          w: pW,
+          h: 24,
+          oneWay: true,
+          moving: isMovingY,
+          moveAxis: 'y',
+          moveRange: 64,
+          moveSpeed: 1.7,
+          origX: pX,
+          origY: pY,
+        });
+
+        // Bounce pad leading to high shelf every ~3 chunks
+        if (chunkIdx % 3 === 1) {
+          bouncePads.push({
+            x: pX - 55,
+            y: segTopY,
+            boostVy: -940,
+          });
+          platforms.push({
+            id: `plat_${chunkIdx}_high`,
+            x: pX + 40,
+            y: segTopY - 255,
+            w: 175,
+            h: 22,
+            oneWay: true,
+            origX: pX + 40,
+            origY: segTopY - 255,
+          });
+          goldenEggs.push({
+            id: `egg_hi_${chunkIdx}`,
+            x: pX + 125,
+            y: segTopY - 295,
+            collected: false,
+            value: 2,
+          });
+        }
+
+        // Mine cart rail on rocky / industrial chunks
+        if (chunkIdx % 7 === 4 && segW > 780) {
+          mineCarts.push({
+            id: `cart_${chunkIdx}`,
+            x: cursorX + 200,
+            y: segTopY,
+            minX: cursorX + 90,
+            maxX: cursorX + segW - 110,
+            speed: 145,
+            dir: 1,
+          });
+        }
+
+        // Falling hazard (tree / boulder / stalactite)
+        if (chunkIdx % 6 === 2) {
+          fallingHazards.push({
+            id: `fall_${chunkIdx}`,
+            triggerX: cursorX + segW * 0.42,
+            x: cursorX + segW * 0.56,
+            y: segTopY - 360,
+            vy: 0,
+            kind:
+              mapDef.id === 'world_6_purple_mountain'
+                ? 'stalactite'
+                : mapDef.id === 'world_4_desert_canyon'
+                ? 'rock'
+                : 'tree',
+            triggered: false,
+            fallen: false,
+          });
+        }
+
+        // Crates & TNT Barrels (near raccoon patrols so raccoons panic!)
+        crates.push({
+          id: `tnt_${chunkIdx}`,
+          x: cursorX + segW - 155,
+          y: segTopY,
+          kind: chunkIdx % 2 === 0 ? 'barrel_tnt' : 'crate',
+          hp: 36,
+          broken: false,
+        });
+        if (chunkIdx % 3 === 0) {
+          crates.push({
+            id: `hay_${chunkIdx}`,
+            x: cursorX + 90,
+            y: segTopY,
+            kind: 'hay_bale',
+            hp: 40,
+            broken: false,
+          });
+        }
+
+        // Power-up pickups periodically along the route
+        if (chunkIdx % 4 === 2) {
+          const pKind = POWERUP_POOL[(chunkIdx + lvlNum) % POWERUP_POOL.length];
+          powerUps.push({
+            x: pX + pW * 0.5,
+            y: pY - 36,
+            kind: pKind,
+          });
+        }
+
+        // Land & Platform Enemies (+35–40% raccoons! 2-4 normal, occasional 5-raccoon pack!)
+        const isBigPack = chunkIdx % 5 === 3;
+        const count = isBigPack ? 5 : Math.min(4, 3 + (chunkIdx % 2 === 0 || lvlNum >= 5 ? 1 : 0));
+        for (let e = 0; e < count; e++) {
+          const onPlat = e === 1 || (isBigPack && e === 3);
+          const ex = onPlat
+            ? pX + pW * (e === 3 ? 0.72 : 0.35)
+            : cursorX + 185 + (e / Math.max(1, count)) * Math.max(210, segW - 320);
+          // Favor raccoon encounters (~70% raccoons, rest biome wildlife)
+          const species = pickLand(e % 3 !== 2);
+          const behavior = behaviors[(chunkIdx + e) % behaviors.length];
+          enemySpawns.push({
+            x: ex,
+            y: onPlat ? pY - 28 : segTopY - 28,
+            species,
+            patrolMinX: onPlat ? pX + 24 : cursorX + 55,
+            patrolMaxX: onPlat ? pX + pW - 24 : cursorX + segW - 55,
+            inWater: false,
+            behavior,
+          });
+        }
+
+        // Flying predators ONLY hawk / owl / bat
+        if (flyingSpecies.length > 0 && chunkIdx % 2 === 1) {
+          const fSp = flyingSpecies[chunkIdx % flyingSpecies.length];
+          enemySpawns.push({
+            x: cursorX + segW * 0.55,
+            y: segTopY - 235,
+            species: fSp,
+            patrolMinX: cursorX + 70,
+            patrolMaxX: cursorX + segW - 70,
+          });
+        }
+
+        // Rescuable Duckling Cages (4-5 cages across campaign worlds!)
+        if (chunkIdx === 3 || chunkIdx === 7 || (isCampaignWorld && (chunkIdx === 11 || chunkIdx === 15))) {
+          cages.push({
+            id: `cage_${chunkIdx}`,
+            x: pX + pW * 0.5,
+            y: pY,
+            hp: 50,
+            freed: false,
+          });
+        }
+      } else if (chunkIdx === 1) {
+        // Chunk 1 opening encounter: 2-3 friendly spaced raccoons past the starting barn!
+        enemySpawns.push(
+          {
+            x: 520,
+            y: segTopY - 28,
+            species: pickLand(true),
+            patrolMinX: 400,
+            patrolMaxX: 680,
+            inWater: false,
+            behavior: 'patrol',
+          },
+          {
+            x: 720,
+            y: segTopY - 28,
+            species: pickLand(true),
+            patrolMinX: 590,
+            patrolMaxX: segW - 55,
+            inWater: false,
+            behavior: 'jump',
+          }
+        );
+      }
+
+      cursorX += segW;
     }
   }
 
-  // Boss Arena elevated catwalks
-  platforms.push({ id: `${mapDef.id}_ba_l`, x: 5220, y: surfaceY - 155, w: 220, h: 24, kind: 'wood' });
-  platforms.push({ id: `${mapDef.id}_ba_c`, x: 5560, y: surfaceY - 245, w: 240, h: 24, kind: 'wood' });
-  platforms.push({ id: `${mapDef.id}_ba_r`, x: 5890, y: surfaceY - 155, w: 210, h: 24, kind: 'wood' });
-  props.push({ key: 'art_explosive_barrel', x: 5400, y: surfaceY, scale: 0.48, destructible: true, explosive: true, hp: 30 });
-  props.push({ key: 'art_explosive_barrel', x: 5840, y: surfaceY, scale: 0.48, destructible: true, explosive: true, hp: 30 });
+  // Breakable Secret Walls & Hidden Rooms / Waterfall Caves / Underground Tunnels!
+  const tunnelX = Math.floor(worldWidth * 0.24);
+  const waterfallRoomX = Math.floor(worldWidth * 0.62);
+  secretWalls.push(
+    {
+      id: 'secret_wall_1',
+      x: tunnelX - 45,
+      y: baseGroundY - 120,
+      w: 44,
+      h: 120,
+      hp: 85,
+      broken: false,
+    },
+    {
+      id: 'secret_wall_2',
+      x: waterfallRoomX - 45,
+      y: baseGroundY - 120,
+      w: 44,
+      h: 120,
+      hp: 100,
+      broken: false,
+    }
+  );
+
+  secrets.push(
+    {
+      id: 'secret_tunnel_1',
+      x: tunnelX,
+      y: baseGroundY - 135,
+      w: 320,
+      h: 135,
+      discovered: false,
+      rewardText: 'SECRET UNDERGROUND TUNNEL! +3 Golden Eggs & Bonus Cache!',
+    },
+    {
+      id: 'secret_waterfall_2',
+      x: waterfallRoomX,
+      y: baseGroundY - 150,
+      w: 340,
+      h: 150,
+      discovered: false,
+      rewardText: 'HIDDEN WATERFALL SANCTUARY! Golden Duck Power-Up + Eggs!',
+    }
+  );
+
+  goldenEggs.push(
+    { id: 'sec_egg_1', x: tunnelX + 90, y: baseGroundY - 46, collected: false, value: 2 },
+    { id: 'sec_egg_2', x: tunnelX + 180, y: baseGroundY - 46, collected: false, value: 2 },
+    { id: 'sec_egg_3', x: waterfallRoomX + 110, y: baseGroundY - 50, collected: false, value: 2 },
+    { id: 'sec_egg_4', x: waterfallRoomX + 210, y: baseGroundY - 50, collected: false, value: 2 }
+  );
+  powerUps.push({
+    x: waterfallRoomX + 160,
+    y: baseGroundY - 100,
+    kind: 'golden_duck',
+  });
+
+  // Checkpoints (Section 2, Section 3, AND Pre-Boss Checkpoint!)
+  const sec2X = isCampaignWorld ? 4400 : 2600;
+  const sec3X = isCampaignWorld ? 8900 : 4800;
+  const preBossCheckpointX = bossArenaX - 180;
+
+  checkpoints.push(
+    {
+      id: 'cp_sec2',
+      x: sec2X,
+      y: baseGroundY,
+      sectionIndex: 2,
+      label: mapDef.sectionNames?.[1] || 'Section 2 Checkpoint',
+      activated: false,
+    },
+    {
+      id: 'cp_sec3',
+      x: sec3X,
+      y: baseGroundY,
+      sectionIndex: 3,
+      label: mapDef.sectionNames?.[2] || 'Section 3 Checkpoint',
+      activated: false,
+    },
+    {
+      id: 'cp_preboss',
+      x: preBossCheckpointX,
+      y: baseGroundY,
+      sectionIndex: 4,
+      label: 'Boss Gate Checkpoint',
+      activated: false,
+    }
+  );
+
+  // Final Boss Arena Ground & Arena Platforms
+  grounds.push({
+    x: cursorX,
+    w: worldWidth - cursorX + 260,
+    topY: baseGroundY,
+    kind: groundKindForMap,
+  });
+
+  platforms.push(
+    {
+      id: 'boss_plat_left',
+      x: bossArenaX + 160,
+      y: baseGroundY - 145,
+      w: 220,
+      h: 24,
+      oneWay: true,
+      origX: bossArenaX + 160,
+      origY: baseGroundY - 145,
+    },
+    {
+      id: 'boss_plat_right',
+      x: bossArenaX + 740,
+      y: baseGroundY - 145,
+      w: 220,
+      h: 24,
+      oneWay: true,
+      origX: bossArenaX + 740,
+      origY: baseGroundY - 145,
+    },
+    {
+      id: 'boss_plat_top',
+      x: bossArenaX + 460,
+      y: baseGroundY - 265,
+      w: 200,
+      h: 22,
+      oneWay: true,
+      origX: bossArenaX + 460,
+      origY: baseGroundY - 265,
+    }
+  );
+
+  bouncePads.push(
+    { x: bossArenaX + 95, y: baseGroundY, boostVy: -940 },
+    { x: bossArenaX + 1040, y: baseGroundY, boostVy: -940 }
+  );
+
+  crates.push(
+    { id: 'boss_tnt_1', x: bossArenaX + 260, y: baseGroundY, kind: 'barrel_tnt', hp: 36, broken: false },
+    { id: 'boss_tnt_2', x: bossArenaX + 860, y: baseGroundY, kind: 'barrel_tnt', hp: 36, broken: false }
+  );
 
   return {
     worldWidth,
     worldHeight,
-    surfaceY,
+    baseGroundY,
+    spawnX: 210,
+    spawnY: baseGroundY - 40,
     bossArenaX,
-    bossArenaRightX,
-    bossSpawnX,
-    bossFloorY: surfaceY,
-    palette,
-    groundSegments,
-    waterZones,
+    bossSpawnX: bossArenaX + 840,
+    bossSpawnY: baseGroundY - 60,
+    miniboss: mapDef.minibossId
+      ? {
+          id: mapDef.minibossId,
+          triggerX: minibossArenaX,
+          arenaX: minibossArenaX - 240,
+          bossX: minibossArenaX + 460,
+        }
+      : undefined,
+    sections: [0, sec2X, sec3X],
+    grounds,
     platforms,
-    ladders,
-    undergroundRooms,
-    props,
-    enemies,
-    eggs,
-    checkpoints,
+    waterZones,
+    secrets,
+    crates,
     cages,
-    landmarks,
-    hasCattails:
-      mapDef.propType === 'sunset_farm' ||
-      mapDef.propType === 'dark_swamp' ||
-      mapDef.propType === 'pond' ||
-      mapDef.propType === 'swamp',
+    goldenEggs,
+    enemySpawns,
+    checkpoints,
+    bouncePads,
+    collapsingBridges,
+    ziplines,
+    mineCarts,
+    secretWalls,
+    fallingHazards,
+    powerUps,
+    scenery,
   };
 }

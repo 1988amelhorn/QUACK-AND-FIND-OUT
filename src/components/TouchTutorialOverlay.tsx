@@ -32,10 +32,10 @@ export const TouchTutorialOverlay: React.FC<Props> = ({ onComplete }) => {
       body: 'Tap the Jump Arrow once to leap over water & alligators, and tap it again mid-air for a feather-powered Double Jump!',
     },
     {
-      title: '3. SHOOT, AIM & SWAP GUNS',
+      title: '3. SHOOT, STOMP & SWAP GUNS',
       icon: Crosshair,
       color: '#facc15',
-      body: 'Hold the big Red FIRE button to blast enemies, drag the Crosshair to aim any direction (or tap for Alt-Fire), and tap the 5-slot belt to switch guns!',
+      body: 'Hold FIRE to blast enemies and tap the compact top-left Weapon Badge to cycle guns! Hold Jump mid-air to Wing-Glide, press Down mid-air to Ground-Pound, or bounce on enemy heads to Stomp!',
     },
     {
       title: '4. GOLDEN EGGS & BOSS ARENAS',

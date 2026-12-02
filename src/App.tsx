@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
-import { RotateCw } from 'lucide-react';
 import { BossGalleryModal } from './components/BossGalleryModal';
 import { BossIntroOverlay } from './components/BossIntroOverlay';
 import { ComicLoadingScreen } from './components/ComicLoadingScreen';
@@ -9,6 +8,7 @@ import { GameHUD } from './components/GameHUD';
 import { GameModesModal } from './components/GameModesModal';
 import { HeadquartersModal, HqTab } from './components/HeadquartersModal';
 import { MobileMainMenu } from './components/MobileMainMenu';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { PauseModal } from './components/PauseModal';
 import { MerchantModal, SecretCasinoModal } from './components/SecretCasinoModal';
 import { SettingsModal } from './components/SettingsModal';
@@ -36,7 +36,7 @@ export default function App() {
 
   const [inGame, setInGame] = useState(false);
   const [lastRunCfg, setLastRunCfg] = useState<RunStartConfig>({
-    mapId: 'backyard_boxing',
+    mapId: SaveManager.get().selectedMap || 'world_1_industrial',
     mode: 'story',
     difficulty: SaveManager.get().selectedDifficulty,
   });
@@ -56,42 +56,36 @@ export default function App() {
 
   const [eventBanner, setEventBanner] = useState<{ title: string; subtitle: string } | null>(null);
   const [achievementToast, setAchievementToast] = useState<string | null>(null);
+  const [upgradeToast, setUpgradeToast] = useState<{ name: string; reason: string } | null>(null);
+  const upgradeToastTimerRef = useRef<number | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 960 || window.innerHeight < 620 : false
   );
-  const [isPortraitMobile, setIsPortraitMobile] = useState(
-    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth && window.innerWidth < 920 : false
-  );
-  const [portraitDismissed, setPortraitDismissed] = useState(false);
 
   useEffect(() => {
     const onResize = () => {
-      setIsCompactViewport(window.innerWidth < 960 || window.innerHeight < 620);
-      const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 920;
-      setIsPortraitMobile(portrait);
-      if (!portrait) setPortraitDismissed(false);
-      phaserGameRef.current?.scale.resize(window.innerWidth, window.innerHeight);
+      const vw = window.visualViewport?.width || window.innerWidth;
+      const vh = window.visualViewport?.height || window.innerHeight;
+      setIsCompactViewport(vw < 960 || vh < 620);
+      phaserGameRef.current?.scale.resize(vw, vh);
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('orientationchange', onResize);
+    window.visualViewport?.addEventListener('resize', onResize);
     return () => {
       window.removeEventListener('resize', onResize);
       window.removeEventListener('orientationchange', onResize);
+      window.visualViewport?.removeEventListener('resize', onResize);
     };
   }, []);
 
-  const showRotatePrompt =
-    inGame && isPortraitMobile && !portraitDismissed && !activeOverlay && !runResult && !upgradeChoices && !bossIntro && !storyScene;
-
   useEffect(() => {
     if (!inGame) return;
-    if (showRotatePrompt) {
-      GameBridge.setPausedInPhaser(true);
-    } else if (!activeOverlay && !upgradeChoices && !bossIntro && !storyScene && !showTutorial && !runResult) {
+    if (!activeOverlay && !upgradeChoices && !bossIntro && !storyScene && !showTutorial && !runResult) {
       GameBridge.setPausedInPhaser(false);
     }
-  }, [inGame, showRotatePrompt, activeOverlay, upgradeChoices, bossIntro, storyScene, showTutorial, runResult]);
+  }, [inGame, activeOverlay, upgradeChoices, bossIntro, storyScene, showTutorial, runResult]);
 
   const launchRunDirect = useCallback((cfg: RunStartConfig) => {
     const game = phaserGameRef.current;
@@ -201,6 +195,14 @@ export default function App() {
 
     GameBridge.onHudUpdate = (snapshot) => setHud(snapshot);
     GameBridge.onShowUpgrades = (choices) => setUpgradeChoices(choices);
+    GameBridge.onUpgradeToast = (upg, reason) => {
+      setUpgradeToast({ name: upg.name, reason });
+      if (upgradeToastTimerRef.current) window.clearTimeout(upgradeToastTimerRef.current);
+      upgradeToastTimerRef.current = window.setTimeout(() => {
+        setUpgradeToast(null);
+        upgradeToastTimerRef.current = null;
+      }, 3200);
+    };
     GameBridge.onBossIntro = (bossId, onDone) => setBossIntro({ bossId, onDone });
     GameBridge.onPauseRequested = () => {
       setActiveOverlay((prev) => (prev === 'pause' ? null : 'pause'));
@@ -223,7 +225,12 @@ export default function App() {
     };
 
     GameBridge.onRunEnded = (res) => {
-      if (res.victory && (res.mapId === 'bread_kingdom' || res.mapId === 'trash_kingdom')) {
+      if (
+        res.victory &&
+        (res.mapId === 'world_10_trailer_park' ||
+          res.mapId === 'bread_kingdom' ||
+          res.mapId === 'trash_kingdom')
+      ) {
         const endStory = STORY_SCENES.find((s) =>
           s.id === (res.trueEndingTriggered ? 'ending_true_secret' : 'ending_standard')
         );
@@ -370,33 +377,27 @@ export default function App() {
         />
       )}
 
-      {/* Landscape Rotation Prompt for Portrait Phones During Gameplay */}
-      {showRotatePrompt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#140d07]/90 p-6 backdrop-blur-sm">
-          <div className="paper-bg ink-box max-w-sm rounded-2xl p-6 text-center text-[#1a1109]">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-[#140d07] bg-[#facc15] shadow-md">
-              <RotateCw className="h-9 w-9 animate-spin text-[#140d07]" style={{ animationDuration: '3.2s' }} />
-            </div>
-            <h2 className="font-comic text-2xl text-[#dc2626]">ROTATE YOUR PHONE</h2>
-            <p className="mt-2 font-body text-sm font-bold text-[#452710]">
-              Turn your device sideways to Landscape (16:9) for the full arcade view and corner touch controls!
-            </p>
-            <button
-              onClick={() => setPortraitDismissed(true)}
-              className="ink-btn mt-4 min-h-[44px] rounded-xl bg-[#e5e7eb] px-4 py-2 font-comic text-sm text-[#1a1109]"
-            >
-              PLAY PORTRAIT ANYWAY
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Chaos Random Event Comic Banner */}
       {eventBanner && (
         <div className="pointer-events-none fixed left-1/2 top-24 z-40 -translate-x-1/2">
           <div className="ink-box animate-comic-pop -rotate-1 rounded-xl bg-[#facc15] px-6 py-2.5 text-center text-[#1a1109]">
             <div className="font-comic text-2xl text-[#dc2626]">{eventBanner.title}</div>
             <div className="text-xs font-bold">{eventBanner.subtitle}</div>
+          </div>
+        </div>
+      )}
+
+      {/* Non-blocking Auto-Pick Upgrade Toast */}
+      {upgradeToast && inGame && (
+        <div className="pointer-events-none fixed left-1/2 top-20 z-40 -translate-x-1/2 px-3">
+          <div className="ink-box-sm animate-comic-pop flex items-center gap-2 rounded-xl bg-[#dcfce7] px-4 py-2 text-[#14532d] shadow-xl">
+            <span className="rounded bg-[#22c55e] px-1.5 py-0.5 font-comic text-[10px] text-[#1a1109]">
+              AUTO UPGRADE
+            </span>
+            <span className="font-comic text-sm sm:text-base">{upgradeToast.name}</span>
+            <span className="hidden sm:inline font-body text-xs font-bold text-[#166534]">
+              — {upgradeToast.reason}
+            </span>
           </div>
         </div>
       )}
@@ -409,6 +410,9 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* Offline Status Pill */}
+      <OfflineIndicator />
 
       {/* Modals */}
       {activeOverlay === 'world_map' && (
@@ -434,7 +438,7 @@ export default function App() {
             launchRunDirect({
               mapId: 'peaceful_pond',
               mode: 'story',
-              difficulty: 'pond_chill',
+              difficulty: 'casual_duck',
               practiceMode: true,
             })
           }

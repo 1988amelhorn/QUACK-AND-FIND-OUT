@@ -5,7 +5,7 @@ import { BOSSES } from '../game/data/enemies';
 import { CAMPAIGN_MAPS, CLASSIC_POND_MAPS, MAPS } from '../game/data/maps';
 import { WEAPONS_BY_ID } from '../game/data/weapons';
 import { SaveManager } from '../game/save/SaveManager';
-import { DifficultyId, MapDef } from '../game/types';
+import { DIFFICULTY_CONFIGS, DifficultyId, MapDef, normalizeDifficulty } from '../game/types';
 import { SoundEngine } from '../game/audio/SoundEngine';
 import { CartoonPortrait } from './CartoonPortraits';
 
@@ -19,7 +19,7 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
   const save = SaveManager.get();
   const [regionTab, setRegionTab] = useState<'campaign' | 'classic'>('campaign');
   const [selectedMap, setSelectedMap] = useState<MapDef>(CAMPAIGN_MAPS[0] || MAPS[0]);
-  const [difficulty, setDifficulty] = useState<DifficultyId>(save.selectedDifficulty);
+  const [difficulty, setDifficulty] = useState<DifficultyId>(normalizeDifficulty(save.selectedDifficulty));
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState<{ x: number; y: number } | null>(null);
@@ -29,8 +29,9 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
   const isHardUnlocked = (m: MapDef) => save.unlockedHardMaps.includes(m.id);
 
   const chooseDiff = (d: DifficultyId) => {
-    setDifficulty(d);
-    save.selectedDifficulty = d;
+    const norm = normalizeDifficulty(d);
+    setDifficulty(norm);
+    save.selectedDifficulty = norm;
     SaveManager.save();
   };
 
@@ -94,7 +95,7 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
               regionTab === 'campaign' ? 'bg-[#ff7e1a] text-[#1a1109]' : 'bg-[#fef3c7] text-[#452710]'
             }`}
           >
-            4-LEVEL BOSS CAMPAIGN
+            10-WORLD BOSS CAMPAIGN
           </button>
           <button
             onClick={() => {
@@ -113,12 +114,12 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
         {/* Body Split */}
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
           {regionTab === 'campaign' ? (
-            /* Interactive Connected 4-Level Boss Trail */
+            /* Interactive Connected 10-World Boss Trail */
             <div className="modal-scroll-y relative flex-1 border-b-3 border-[#1a1109] bg-[#e9d5a1] p-3 sm:p-5 lg:border-b-0 lg:border-r-3 comic-scroll">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-[#1a1109] bg-[#fef3c7] px-3 py-2 text-xs font-bold text-[#452710]">
-                <span>CLEAR EACH LEVEL TO UNLOCK THE NEXT BOSS ARENA &amp; EXCLUSIVE LOOT!</span>
+                <span>CLEAR EACH WORLD TO UNLOCK THE NEXT BOSS ARENA &amp; EXCLUSIVE LOOT!</span>
                 <span className="font-num text-[#b45309]">
-                  {CAMPAIGN_MAPS.filter((m) => isCompleted(m)).length}/4 CLEARED
+                  {CAMPAIGN_MAPS.filter((m) => isCompleted(m)).length}/{CAMPAIGN_MAPS.length} CLEARED
                 </span>
               </div>
 
@@ -164,7 +165,7 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
                               className="rounded border-2 border-[#1a1109] px-2 py-0.5 font-comic text-[11px] text-[#1a1109]"
                               style={{ backgroundColor: m.themeColor }}
                             >
-                              LEVEL {m.featuredCampaignLevel}
+                              WORLD {m.worldNumber || m.featuredCampaignLevel}
                             </span>
                             <div className="flex items-center gap-0.5">
                               {[1, 2, 3].map((s) => (
@@ -303,8 +304,12 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
 
               <div className="flex items-center justify-between gap-2">
                 <span className="font-comic text-xs sm:text-sm text-[#dc2626]">
-                  {selectedMap.featuredCampaignLevel ? `LEVEL ${selectedMap.featuredCampaignLevel}` : `REGION #${selectedMap.index}`} ·{' '}
-                  {isCompleted(selectedMap) ? 'CLEARED' : isUnlocked(selectedMap) ? 'HOSTILE' : 'LOCKED'}
+                  {selectedMap.worldNumber
+                    ? `WORLD ${selectedMap.worldNumber}`
+                    : selectedMap.featuredCampaignLevel
+                      ? `LEVEL ${selectedMap.featuredCampaignLevel}`
+                      : `REGION #${selectedMap.index}`}{' '}
+                  · {isCompleted(selectedMap) ? 'CLEARED' : isUnlocked(selectedMap) ? 'HOSTILE' : 'LOCKED'}
                 </span>
                 <div className="flex items-center gap-1.5">
                   {save.mapRatings[selectedMap.id] && (
@@ -353,32 +358,30 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
               {/* Difficulty Selector */}
               <div className="mt-3">
                 <div className="mb-1.5 font-comic text-base text-[#1a1109]">DIFFICULTY</div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {(
-                    [
-                      { id: 'pond_chill', label: 'Chill' },
-                      { id: 'backwoods', label: 'Normal' },
-                      { id: 'trash_nightmare', label: 'Nightmare' },
-                    ] as const
-                  ).map((d) => {
-                    const lockedNightmare = d.id === 'trash_nightmare' && !isHardUnlocked(selectedMap);
+                <div className="grid grid-cols-2 gap-1.5">
+                  {Object.values(DIFFICULTY_CONFIGS).map((d) => {
+                    const lockedNightmare = d.id === 'ducking_nightmare' && !isHardUnlocked(selectedMap);
+                    const active = normalizeDifficulty(difficulty) === d.id;
                     return (
                       <button
                         key={d.id}
                         disabled={lockedNightmare}
                         onClick={() => chooseDiff(d.id)}
-                        className={`ink-btn rounded-lg py-1.5 font-comic text-xs ${
-                          difficulty === d.id
+                        className={`ink-btn rounded-lg px-2 py-1.5 font-comic text-[11px] leading-tight ${
+                          active
                             ? 'bg-[#ff7e1a] text-[#1a1109]'
                             : lockedNightmare
                               ? 'bg-[#d6d3d1] text-[#78716c] opacity-60'
                               : 'bg-[#fef3c7] text-[#1a1109]'
                         }`}
                       >
-                        {lockedNightmare ? 'Clear First' : d.label}
+                        {lockedNightmare ? 'Clear First' : d.name}
                       </button>
                     );
                   })}
+                </div>
+                <div className="mt-1.5 text-[11px] font-semibold text-[#452710]">
+                  {DIFFICULTY_CONFIGS[normalizeDifficulty(difficulty)].tagline}
                 </div>
               </div>
             </div>
@@ -409,7 +412,7 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
                 </>
               ) : (
                 <div className="ink-box-sm rounded-xl bg-[#d6d3d1] p-3 text-center font-comic text-sm text-[#452710]">
-                  DEFEAT LEVEL {(selectedMap.featuredCampaignLevel || selectedMap.index) - 1} TO UNLOCK!
+                  DEFEAT WORLD {(selectedMap.worldNumber || selectedMap.featuredCampaignLevel || selectedMap.index || 2) - 1} TO UNLOCK!
                 </div>
               )}
             </div>

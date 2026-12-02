@@ -3,6 +3,7 @@ import { HelpCircle, Maximize, RotateCcw, Smartphone, Volume2, X } from 'lucide-
 import { SoundEngine } from '../game/audio/SoundEngine';
 import { SaveManager } from '../game/save/SaveManager';
 import { ControlMode, GraphicsQuality } from '../game/types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface Props {
   onClose: () => void;
@@ -44,6 +45,11 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
   const [leftHanded, setLeftHanded] = useState(save.settings.leftHanded);
   const [minimalHud, setMinimalHud] = useState(save.settings.minimalHud);
   const [reduceEffects, setReduceEffects] = useState(save.settings.reduceEffects);
+  const [manualUpgrades, setManualUpgrades] = useState(save.settings.manualUpgrades);
+  const [showUpgradeToasts, setShowUpgradeToasts] = useState(save.settings.showUpgradeToasts);
+  const [hudOpacity, setHudOpacity] = useState(save.settings.hudOpacity ?? 0.9);
+  const [hudScale, setHudScale] = useState(save.settings.hudScale ?? 0.92);
+  const [touchOffsetY, setTouchOffsetY] = useState(save.settings.touchOffsetY ?? 0);
 
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -65,6 +71,11 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
     save.settings.leftHanded = leftHanded;
     save.settings.minimalHud = minimalHud;
     save.settings.reduceEffects = reduceEffects;
+    save.settings.manualUpgrades = manualUpgrades;
+    save.settings.showUpgradeToasts = showUpgradeToasts;
+    save.settings.hudOpacity = hudOpacity;
+    save.settings.hudScale = hudScale;
+    save.settings.touchOffsetY = touchOffsetY;
     SaveManager.save();
     SoundEngine.syncVolumes();
   };
@@ -278,6 +289,71 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
               </button>
             </div>
 
+            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-3">
+              <div>
+                <div className="flex justify-between text-xs">
+                  <span>HUD Opacity</span>
+                  <span className="font-num">{Math.round(hudOpacity * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.4}
+                  max={1}
+                  step={0.05}
+                  value={hudOpacity}
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    setHudOpacity(v);
+                    save.settings.hudOpacity = v;
+                    SaveManager.save();
+                  }}
+                  className="mt-1 w-full accent-[#2563eb]"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs">
+                  <span>HUD Scale</span>
+                  <span className="font-num">{Math.round(hudScale * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.75}
+                  max={1.25}
+                  step={0.05}
+                  value={hudScale}
+                  onChange={(e) => {
+                    const v = parseFloat(e.target.value);
+                    setHudScale(v);
+                    save.settings.hudScale = v;
+                    SaveManager.save();
+                  }}
+                  className="mt-1 w-full accent-[#2563eb]"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between text-xs">
+                  <span>Touch Offset Y</span>
+                  <span className="font-num">{touchOffsetY}px</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={80}
+                  step={4}
+                  value={touchOffsetY}
+                  onChange={(e) => {
+                    const v = parseInt(e.target.value, 10);
+                    setTouchOffsetY(v);
+                    save.settings.touchOffsetY = v;
+                    SaveManager.save();
+                  }}
+                  className="mt-1 w-full accent-[#2563eb]"
+                />
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span>Touchscreen Joysticks</span>
               <div className="flex gap-1.5">
@@ -298,6 +374,44 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
                 ))}
               </div>
             </div>
+          </div>
+
+          {/* Upgrade Selection & PWA App */}
+          <div className="ink-box-sm space-y-2.5 rounded-xl bg-[#fef3c7] p-3">
+            <div className="font-comic text-base text-[#15803d]">UPGRADES &amp; INSTALLABLE APP</div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <button
+                onClick={() => {
+                  const next = !manualUpgrades;
+                  setManualUpgrades(next);
+                  save.settings.manualUpgrades = next;
+                  SaveManager.save();
+                }}
+                className={`ink-btn min-h-[42px] rounded-lg px-2 py-1.5 font-comic text-xs ${
+                  !manualUpgrades ? 'bg-[#86efac]' : 'bg-[#fde047]'
+                }`}
+              >
+                UPGRADES: {manualUpgrades ? 'MANUAL CHOICE' : 'AUTOMATIC (FAST)'}
+              </button>
+
+              <button
+                onClick={() => {
+                  const next = !showUpgradeToasts;
+                  setShowUpgradeToasts(next);
+                  save.settings.showUpgradeToasts = next;
+                  SaveManager.save();
+                }}
+                className={`ink-btn min-h-[42px] rounded-lg px-2 py-1.5 font-comic text-xs ${
+                  showUpgradeToasts ? 'bg-[#bae6fd]' : 'bg-[#e5e7eb]'
+                }`}
+              >
+                UPGRADE TOASTS: {showUpgradeToasts ? 'ON' : 'OFF'}
+              </button>
+            </div>
+            <p className="text-[11px] font-semibold text-[#452710]">
+              Automatic picks the highest-value upgrade (prioritizing healing when HP is low) without interrupting combat.
+            </p>
+            <PWAInstallButton />
           </div>
 
           {/* Audio & Desktop Options */}

@@ -20,7 +20,17 @@ interface PortraitProps {
 
 const BOSS_PORTRAIT_URLS: Record<string, string> = {
   quack_norris: '/assets/ui/pete_portrait.png',
+  pete: '/assets/ui/pete_portrait.png',
+  the_pink_menace: '/assets/bosses/portrait_pink_menace.png',
+  captain_carrot: '/assets/bosses/portrait_captain_carrot.png',
+  neon_overlord: '/assets/bosses/portrait_neon_overlord.png',
+  canyon_outlaw: '/assets/bosses/portrait_canyon_outlaw.png',
   the_legend: '/assets/bosses/portrait_the_legend.png',
+  lavender_lunatic: '/assets/bosses/portrait_lavender_lunatic.png',
+  drift_queen: '/assets/bosses/portrait_drift_queen.png',
+  pond_guardian: '/assets/bosses/portrait_pond_guardian.png',
+  professor_four: '/assets/bosses/portrait_professor_four.png',
+  the_final_boss: '/assets/bosses/portrait_the_final_boss.png',
   diane: '/assets/bosses/portrait_diane.png',
   throat_goat_josh: '/assets/bosses/portrait_throat_goat_josh.png',
   sandwich_supreme: '/assets/bosses/portrait_sandwich_supreme.png',

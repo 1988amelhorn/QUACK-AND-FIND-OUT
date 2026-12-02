@@ -12,6 +12,7 @@ export interface RunStartConfig {
 
 export interface RunResult {
   victory: boolean;
+  isCampaignFinale?: boolean;
   mapId: string;
   mode: GameModeId;
   wave: number;
@@ -69,6 +70,7 @@ class GameBridgeClass {
   public onMenuAction: (action: MenuSceneryAction) => void = () => {};
   public onHudUpdate: (hud: HudSnapshot) => void = () => {};
   public onShowUpgrades: (choices: UpgradeDef[]) => void = () => {};
+  public onUpgradeToast: (upg: UpgradeDef, reason: string) => void = () => {};
   public onBossIntro: (bossId: string, onDone: () => void) => void = (_b, d) => d();
   public onPauseRequested: () => void = () => {};
   public onOpenMapOverlay: () => void = () => {};
@@ -126,6 +128,7 @@ class GameBridgeClass {
   public triggerInteractInPhaser: () => void = () => {};
   public triggerSecondaryInPhaser: () => void = () => {};
   public switchWeaponInPhaser: (idx: number) => void = () => {};
+  public cycleWeaponInPhaser: () => void = () => {};
   public grantMerchantHealOrBuff: (kind: 'heal' | 'ammo' | 'dmg') => void = () => {};
   public panMenuCameraTo: (action: MenuSceneryAction | 'center') => void = () => {};
   public refreshCosmeticsInPhaser: () => void = () => {};

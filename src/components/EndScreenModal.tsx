@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Home, RotateCcw, Sparkles, Star, Trophy } from 'lucide-react';
 import { ACHIEVEMENTS } from '../game/data/achievements';
 import { BOSSES } from '../game/data/enemies';
-import { DEATH_TITLES } from '../game/data/storyAndQuips';
+import { DEATH_TITLES, VICTORY_FINALE_TEXT } from '../game/data/storyAndQuips';
 import { RunResult } from '../game/GameBridge';
 import { SoundEngine } from '../game/audio/SoundEngine';
 import { CartoonPortrait } from './CartoonPortraits';
@@ -42,15 +42,23 @@ export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCab
           )}
         </div>
 
+        {result.victory && result.isCampaignFinale && (
+          <div className="mb-1 inline-block rounded-full border-2 border-[#1a1109] bg-[#facc15] px-3 py-0.5 font-comic text-xs text-[#1a1109]">
+            THE FINALE · POND REUNION
+          </div>
+        )}
+
         <h2
           className={`font-comic text-3xl sm:text-5xl comic-stroke leading-none ${
             result.victory ? 'text-[#22c55e]' : 'text-[#dc2626]'
           }`}
         >
           {result.victory
-            ? defeatedBoss?.featuredLevel
-              ? 'BOSS QUACKED!'
-              : 'POND LIBERATED!'
+            ? result.isCampaignFinale
+              ? VICTORY_FINALE_TEXT.headline
+              : defeatedBoss?.featuredLevel
+                ? 'BOSS QUACKED!'
+                : 'POND LIBERATED!'
             : deathCopy.title}
         </h2>
 
@@ -72,9 +80,24 @@ export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCab
 
         <p className="mt-2 font-body text-sm font-bold text-[#452710]">
           {result.victory
-            ? defeatedBoss?.defeatBanner || 'The Trash Syndicate scattered! Your bread & ducklings are safe—for now.'
+            ? result.isCampaignFinale
+              ? VICTORY_FINALE_TEXT.subhead
+              : defeatedBoss?.defeatBanner || 'The Trash Syndicate scattered! Your bread & ducklings are safe—for now.'
             : deathCopy.subtitle}
         </p>
+
+        {result.victory && result.isCampaignFinale && (
+          <div className="mt-3 rounded-xl border-2 border-[#1a1109] bg-[#dcfce7] p-3 text-left">
+            <div className="mb-2 flex items-center justify-center gap-2">
+              <CartoonPortrait kind="duckling" size={40} />
+              <CartoonPortrait kind="quack_norris" size={48} />
+              <CartoonPortrait kind="duckling" size={40} />
+            </div>
+            <p className="font-body text-xs font-semibold text-[#14532d]">
+              {VICTORY_FINALE_TEXT.epilogue}
+            </p>
+          </div>
+        )}
 
         {/* Stats Breakdown */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 text-left font-num text-xs font-bold sm:grid-cols-3">

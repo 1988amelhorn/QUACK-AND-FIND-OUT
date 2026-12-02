@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CHARACTERS, RACCOON_REVENGE_CHAR } from '../data/characters';
+import { CHARACTERS, CHARACTERS_BY_ID, RACCOON_REVENGE_CHAR } from '../data/characters';
 import { ENEMIES } from '../data/enemies';
 import { WEAPONS } from '../data/weapons';
 import { DuckCharacterDef, EnemySpecies, WeaponDef } from '../types';
@@ -16,13 +16,17 @@ function mkCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCont
   return [c, ctx];
 }
 
+function toCss(c: string | number | CanvasGradient): string | CanvasGradient {
+  return typeof c === 'number' ? `#${(c & 0xffffff).toString(16).padStart(6, '0')}` : c;
+}
+
 function strokeAndFill(
   ctx: CanvasRenderingContext2D,
-  fill: string | CanvasGradient,
+  fill: string | number | CanvasGradient,
   lw = 3.2,
   stroke = INK
 ) {
-  ctx.fillStyle = fill;
+  ctx.fillStyle = toCss(fill);
   ctx.fill();
   ctx.lineWidth = lw;
   ctx.strokeStyle = stroke;
@@ -35,7 +39,7 @@ function drawOval(
   y: number,
   rx: number,
   ry: number,
-  fill: string | CanvasGradient,
+  fill: string | number | CanvasGradient,
   rot = 0,
   lw = 3.2
 ) {
@@ -49,7 +53,7 @@ function drawCirc(
   x: number,
   y: number,
   r: number,
-  fill: string | CanvasGradient,
+  fill: string | number | CanvasGradient,
   lw = 3.2
 ) {
   ctx.beginPath();
@@ -76,7 +80,7 @@ export function drawSideScrollDuck(
   ctx: CanvasRenderingContext2D,
   char: DuckCharacterDef,
   pose: DuckPose,
-  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null }
+  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null; skin?: string | null }
 ): void {
   const cx = 56;
   const baseFootY = 98;
@@ -113,9 +117,10 @@ export function drawSideScrollDuck(
     return;
   }
 
-  const primary = char.primaryColor || '#ffffff';
-  const shade = char.id === 'alexander' ? '#eab308' : char.id === 'duck_vader' ? '#3f3f46' : '#dce3eb';
-  const vestCol =
+  const skin = equippedCosmetics?.skin ?? null;
+  let primary = char.primaryColor || '#ffffff';
+  let shade = char.id === 'alexander' ? '#eab308' : char.id === 'duck_vader' ? '#3f3f46' : '#dce3eb';
+  let vestCol =
     equippedCosmetics?.outfit === 'outfit_gold'
       ? '#f59e0b'
       : equippedCosmetics?.outfit === 'outfit_tux' || equippedCosmetics?.outfit === 'outfit_sandwich_king'
@@ -123,6 +128,26 @@ export function drawSideScrollDuck(
         : equippedCosmetics?.outfit === 'outfit_employee'
           ? '#18181b'
           : '#4a5d23';
+
+  if (skin === 'skin_golden_pete') {
+    primary = '#fef08a';
+    shade = '#eab308';
+    vestCol = '#ca8a04';
+  } else if (skin === 'skin_ninja_pete') {
+    primary = '#1e1b4b';
+    shade = '#0f172a';
+    vestCol = '#09090b';
+  } else if (skin === 'skin_cowboy_pete') {
+    vestCol = '#78350f';
+  } else if (skin === 'skin_robotic_pete') {
+    primary = '#cbd5e1';
+    shade = '#64748b';
+    vestCol = '#334155';
+  } else if (skin === 'skin_rambo_pete') {
+    vestCol = '#365314';
+  } else if (skin === 'skin_king_duck') {
+    vestCol = '#7e22ce';
+  }
 
   // Ground shadow (skipped when jumping/swimming)
   if (!isJump && !isFall && !isSwim) {
@@ -249,6 +274,31 @@ export function drawSideScrollDuck(
   if (equippedCosmetics?.outfit === 'outfit_legend_necklace') {
     drawCirc(ctx, cx + 5, 62 + bob, 7.5, '#facc15', 2.4);
   }
+  if (skin === 'skin_robotic_pete') {
+    // Glowing cyan chest core
+    drawCirc(ctx, cx + 3, 62 + bob, 5.5, '#22d3ee', 2);
+  } else if (skin === 'skin_cowboy_pete') {
+    // Gold sheriff star badge
+    drawCirc(ctx, cx + 6, 58 + bob, 4.5, '#facc15', 1.8);
+  } else if (skin === 'skin_rambo_pete') {
+    // Diagonal bandolier
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, 50 + bob);
+    ctx.lineTo(cx + 12, 74 + bob);
+    ctx.stroke();
+    ctx.fillStyle = '#facc15';
+    for (let i = -1; i <= 1; i++) ctx.fillRect(cx + i * 7 - 2, 60 + i * 6 + bob, 3, 5);
+  } else if (skin === 'skin_ninja_pete') {
+    // Crimson sash
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, 72 + bob);
+    ctx.lineTo(cx + 14, 72 + bob);
+    ctx.stroke();
+  }
 
   // Head (Big expressive Pekin duck head with warm rim highlight)
   const headX = cx + (isCrouch ? 6 : 3);
@@ -258,6 +308,17 @@ export function drawSideScrollDuck(
   headGrad.addColorStop(1, char.id === 'canadian_goose' ? '#1c1917' : shade);
   drawCirc(ctx, headX, headY, 17.5, headGrad, 3.4);
 
+  if (skin === 'skin_robotic_pete') {
+    // Robotic antenna on top of head
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(headX - 2, headY - 17);
+    ctx.lineTo(headX - 4, headY - 30);
+    ctx.stroke();
+    drawCirc(ctx, headX - 4, headY - 32, 3.8, '#22d3ee', 2);
+  }
+
   // Big Orange Beak (opens wide when hurt/celebrating, confident smirk otherwise!)
   ctx.save();
   ctx.translate(headX + 14, headY + 3);
@@ -265,14 +326,14 @@ export function drawSideScrollDuck(
     // Open squawking beak
     ctx.beginPath();
     ctx.ellipse(7, -3, 12, 4.5, -0.2, 0, Math.PI * 2);
-    strokeAndFill(ctx, '#ff7e1a', 2.8);
+    strokeAndFill(ctx, skin === 'skin_robotic_pete' ? '#f59e0b' : '#ff7e1a', 2.8);
     ctx.beginPath();
     ctx.ellipse(6, 5, 10, 4, 0.25, 0, Math.PI * 2);
     strokeAndFill(ctx, '#ea580c', 2.8);
   } else {
     const beakGrad = ctx.createLinearGradient(0, -6, 16, 6);
-    beakGrad.addColorStop(0, '#fb923c');
-    beakGrad.addColorStop(1, '#ea580c');
+    beakGrad.addColorStop(0, skin === 'skin_golden_pete' ? '#fde047' : '#fb923c');
+    beakGrad.addColorStop(1, skin === 'skin_golden_pete' ? '#d97706' : '#ea580c');
     ctx.beginPath();
     ctx.moveTo(-2, -4);
     ctx.quadraticCurveTo(18, -6, 20, 1);
@@ -290,9 +351,11 @@ export function drawSideScrollDuck(
   }
   ctx.restore();
 
-  // Black Wraparound Sunglasses (reference image signature!)
+  // Black Wraparound Sunglasses (reference image signature, or skin visor)
   const glasses = equippedCosmetics?.glasses ?? 'glasses_aviator';
-  if (glasses === 'glasses_star') {
+  if (skin === 'skin_robotic_pete' && !equippedCosmetics?.glasses) {
+    drawOval(ctx, headX + 7, headY - 3, 10, 4.2, '#06b6d4', 0, 2.4);
+  } else if (glasses === 'glasses_star') {
     drawCirc(ctx, headX + 7, headY - 3, 6.5, '#ec4899', 2.4);
   } else if (glasses === 'glasses_monocle') {
     drawCirc(ctx, headX + 8, headY - 3, 6, 'rgba(254, 240, 138, 0.5)', 2.4);
@@ -305,7 +368,7 @@ export function drawSideScrollDuck(
     ctx.lineTo(headX + 1, headY + 2);
     ctx.lineTo(headX - 8, headY - 2);
     ctx.closePath();
-    strokeAndFill(ctx, '#111827', 2.6);
+    strokeAndFill(ctx, skin === 'skin_ninja_pete' ? '#dc2626' : '#111827', 2.6);
     // Gloss highlight
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
@@ -315,8 +378,16 @@ export function drawSideScrollDuck(
     ctx.stroke();
   }
 
-  // Backward Camouflage Baseball Cap (or equipped cosmetic hat!)
-  const hat = equippedCosmetics?.hat;
+  // Backward Camouflage Baseball Cap (or equipped cosmetic hat / skin headgear!)
+  const hat =
+    equippedCosmetics?.hat ||
+    (skin === 'skin_king_duck'
+      ? 'hat_crown'
+      : skin === 'skin_cowboy_pete'
+        ? 'hat_cowboy'
+        : skin === 'skin_rambo_pete' || skin === 'skin_ninja_pete'
+          ? 'hat_red_bandana'
+          : null);
   if (hat === 'hat_crown') {
     ctx.beginPath();
     ctx.moveTo(headX - 13, headY - 13);
@@ -328,6 +399,7 @@ export function drawSideScrollDuck(
     ctx.lineTo(headX + 13, headY - 13);
     ctx.closePath();
     strokeAndFill(ctx, '#facc15', 3);
+    drawCirc(ctx, headX, headY - 19, 2.5, '#ef4444', 1.4);
   } else if (hat === 'hat_pink_visor') {
     drawOval(ctx, headX + 6, headY - 12, 20, 5.5, '#ec4899', 0, 2.8);
     ctx.fillStyle = '#f472b6';
@@ -338,6 +410,19 @@ export function drawSideScrollDuck(
   } else if (hat === 'hat_cowboy' || char.hatStyle === 'cowboy') {
     drawOval(ctx, headX, headY - 15, 24, 5, '#92400e', -0.05, 2.8);
     drawOval(ctx, headX, headY - 22, 13, 8, '#b45309', 0, 2.8);
+  } else if (hat === 'hat_red_bandana' || hat === 'rambo_bandana') {
+    ctx.fillStyle = '#dc2626';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.fillRect(headX - 17, headY - 14, 34, 7);
+    ctx.strokeRect(headX - 17, headY - 14, 34, 7);
+    // Flowing headband tails
+    ctx.beginPath();
+    ctx.moveTo(headX - 16, headY - 11);
+    ctx.lineTo(headX - 31, headY - 17);
+    ctx.lineTo(headX - 27, headY - 7);
+    ctx.closePath();
+    strokeAndFill(ctx, '#dc2626', 2.4);
   } else {
     // Signature Backward Camo Baseball Cap (matches reference duck!)
     ctx.save();
@@ -348,14 +433,14 @@ export function drawSideScrollDuck(
     ctx.quadraticCurveTo(-28, -2, -29, 4);
     ctx.quadraticCurveTo(-22, 7, -10, 4);
     ctx.closePath();
-    strokeAndFill(ctx, '#3f5222', 2.8);
+    strokeAndFill(ctx, skin === 'skin_golden_pete' ? '#ca8a04' : '#3f5222', 2.8);
     // Domed camo crown
     ctx.beginPath();
     ctx.arc(0, 2, 17, Math.PI, 0);
     ctx.closePath();
-    strokeAndFill(ctx, '#5e7434', 3);
+    strokeAndFill(ctx, skin === 'skin_golden_pete' ? '#facc15' : '#5e7434', 3);
     // Camo blotches
-    ctx.fillStyle = '#2d3b16';
+    ctx.fillStyle = skin === 'skin_golden_pete' ? '#eab308' : '#2d3b16';
     ctx.beginPath();
     ctx.ellipse(-6, -6, 6, 4, 0.3, 0, Math.PI * 2);
     ctx.fill();
@@ -453,7 +538,7 @@ export function drawSideWeapon(ctx: CanvasRenderingContext2D, weapon: WeaponDef)
     ctx.lineWidth = 2.6;
     ctx.fillRect(10, 10, 42, 14);
     ctx.strokeRect(10, 10, 42, 14);
-    ctx.fillStyle = weapon.color;
+    ctx.fillStyle = toCss(weapon.color);
     ctx.fillRect(46, 8, 12, 18);
     ctx.strokeRect(46, 8, 12, 18);
   } else {
@@ -463,7 +548,7 @@ export function drawSideWeapon(ctx: CanvasRenderingContext2D, weapon: WeaponDef)
     ctx.lineWidth = 2.6;
     ctx.fillRect(10, 12, 46, 10);
     ctx.strokeRect(10, 12, 46, 10);
-    ctx.fillStyle = weapon.color;
+    ctx.fillStyle = toCss(weapon.color);
     ctx.fillRect(24, 9, 24, 6);
     ctx.strokeRect(24, 9, 24, 6);
     ctx.fillStyle = '#facc15';
@@ -704,9 +789,9 @@ function drawSideScrollEnemy(ctx: CanvasRenderingContext2D, species: EnemySpecie
 export function regenerateSideScrollCharacter(
   scene: Phaser.Scene,
   charId: string,
-  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null }
+  equippedCosmetics?: { hat: string | null; glasses: string | null; outfit: string | null; skin?: string | null }
 ): void {
-  const char = [...CHARACTERS, RACCOON_REVENGE_CHAR].find((c) => c.id === charId);
+  const char = CHARACTERS_BY_ID[charId] ?? [...CHARACTERS, RACCOON_REVENGE_CHAR].find((c) => c.id === charId);
   if (!char) return;
   const poses: DuckPose[] = [
     'idle_0',
