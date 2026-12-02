@@ -383,7 +383,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
 
       {/* MOBILE COMPACT TOP-CENTER SECTION & BOSS BAR (above arena platforms, clear of top corner HUDs) */}
       <div
-        className="mx-auto mt-0.5 flex flex-col items-center gap-0.5 sm:hidden"
+        className="absolute top-[48px] left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 sm:hidden"
         style={{ opacity: hudOpacity }}
       >
         {!hud.boss && hud.sectionName && !settings.minimalHud && (
@@ -638,6 +638,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                   // Ignore
                 }
                 GameBridge.mobileInput.fireHeld = true;
+                GameBridge.mobileInput.manualFire = true;
                 setFireHeld(true);
               }}
               onPointerUp={(e) => {
@@ -653,8 +654,8 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                 GameBridge.mobileInput.fireHeld = false;
                 setFireHeld(false);
               }}
-              style={{ width: fireSize, height: fireSize }}
-              className={`flex flex-col items-center justify-center rounded-full border-2 border-white/75 shadow-lg transition-transform ${
+              style={{ width: fireSize, height: fireSize, touchAction: 'none' }}
+              className={`pointer-events-auto relative z-50 flex flex-col items-center justify-center rounded-full border-2 border-white/75 shadow-lg transition-transform ${
                 fireHeld ? 'scale-95 bg-[#dc2626]/80' : 'bg-[#ef4444]/55'
               }`}
               aria-label="Fire"
