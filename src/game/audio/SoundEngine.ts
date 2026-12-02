@@ -600,11 +600,11 @@ class SoundEngineClass {
     const gain = ctx.createGain();
     osc.type = isHeavy ? 'triangle' : 'square';
     osc.frequency.setValueAtTime(
-      isHeavy ? 170 : fireType === 'feather' ? 460 : fireType === 'bouncing' ? 360 : 290,
+      isHeavy ? 170 : fireType === 'gatling' ? 220 : fireType === 'feather' ? 460 : fireType === 'bouncing' ? 360 : 290,
       now
     );
     osc.frequency.exponentialRampToValueAtTime(52, now + dur);
-    gain.gain.setValueAtTime(isHeavy ? 0.38 : 0.2, now);
+    gain.gain.setValueAtTime(isHeavy ? 0.32 : fireType === 'gatling' ? 0.11 : 0.18, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
     osc.connect(gain);
     gain.connect(this.sfxGain);
@@ -675,6 +675,41 @@ class SoundEngineClass {
       gain.connect(this.sfxGain!);
       osc.start(now + i * 0.06);
       osc.stop(now + i * 0.06 + 0.17);
+    });
+  }
+
+  public playStomp(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(180, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.12);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
+
+  public playVictory(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      const t = ctx.currentTime + i * 0.12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(t);
+      osc.stop(t + 0.26);
     });
   }
 
