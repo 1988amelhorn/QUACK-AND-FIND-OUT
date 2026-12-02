@@ -306,7 +306,17 @@ export const WorldMapModal: React.FC<Props> = ({ onClose, onLaunchMap, onReplayB
                   {selectedMap.featuredCampaignLevel ? `LEVEL ${selectedMap.featuredCampaignLevel}` : `REGION #${selectedMap.index}`} ·{' '}
                   {isCompleted(selectedMap) ? 'CLEARED' : isUnlocked(selectedMap) ? 'HOSTILE' : 'LOCKED'}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
+                  {save.mapRatings[selectedMap.id] && (
+                    <span className="rounded border border-[#1a1109] bg-[#facc15] px-1.5 py-0.5 font-comic text-[10px] text-[#1a1109]">
+                      RANK {save.mapRatings[selectedMap.id]}
+                    </span>
+                  )}
+                  {save.mapBestTimesSec[selectedMap.id] && (
+                    <span className="font-num text-[11px] font-bold text-[#0284c7]">
+                      {save.mapBestTimesSec[selectedMap.id]}s
+                    </span>
+                  )}
                   {bestScore > 0 && <span className="font-num text-[11px] font-bold text-[#15803d]">BEST {bestScore}</span>}
                   {earnedStars > 0 && <span className="font-num text-[11px] font-bold text-[#ca8a04]">{'★'.repeat(earnedStars)}</span>}
                 </div>

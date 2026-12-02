@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
+import { RotateCw } from 'lucide-react';
 import { BossGalleryModal } from './components/BossGalleryModal';
 import { BossIntroOverlay } from './components/BossIntroOverlay';
 import { ComicLoadingScreen } from './components/ComicLoadingScreen';
@@ -59,10 +60,17 @@ export default function App() {
   const [isCompactViewport, setIsCompactViewport] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 960 || window.innerHeight < 620 : false
   );
+  const [isPortraitMobile, setIsPortraitMobile] = useState(
+    typeof window !== 'undefined' ? window.innerHeight > window.innerWidth && window.innerWidth < 920 : false
+  );
+  const [portraitDismissed, setPortraitDismissed] = useState(false);
 
   useEffect(() => {
     const onResize = () => {
       setIsCompactViewport(window.innerWidth < 960 || window.innerHeight < 620);
+      const portrait = window.innerHeight > window.innerWidth && window.innerWidth < 920;
+      setIsPortraitMobile(portrait);
+      if (!portrait) setPortraitDismissed(false);
       phaserGameRef.current?.scale.resize(window.innerWidth, window.innerHeight);
     };
     window.addEventListener('resize', onResize);
@@ -72,6 +80,18 @@ export default function App() {
       window.removeEventListener('orientationchange', onResize);
     };
   }, []);
+
+  const showRotatePrompt =
+    inGame && isPortraitMobile && !portraitDismissed && !activeOverlay && !runResult && !upgradeChoices && !bossIntro && !storyScene;
+
+  useEffect(() => {
+    if (!inGame) return;
+    if (showRotatePrompt) {
+      GameBridge.setPausedInPhaser(true);
+    } else if (!activeOverlay && !upgradeChoices && !bossIntro && !storyScene && !showTutorial && !runResult) {
+      GameBridge.setPausedInPhaser(false);
+    }
+  }, [inGame, showRotatePrompt, activeOverlay, upgradeChoices, bossIntro, storyScene, showTutorial, runResult]);
 
   const launchRunDirect = useCallback((cfg: RunStartConfig) => {
     const game = phaserGameRef.current;
@@ -203,7 +223,7 @@ export default function App() {
     };
 
     GameBridge.onRunEnded = (res) => {
-      if (res.victory && res.mapId === 'trash_kingdom') {
+      if (res.victory && (res.mapId === 'bread_kingdom' || res.mapId === 'trash_kingdom')) {
         const endStory = STORY_SCENES.find((s) =>
           s.id === (res.trueEndingTriggered ? 'ending_true_secret' : 'ending_standard')
         );
@@ -348,6 +368,27 @@ export default function App() {
             setActiveOverlay('pause');
           }}
         />
+      )}
+
+      {/* Landscape Rotation Prompt for Portrait Phones During Gameplay */}
+      {showRotatePrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#140d07]/90 p-6 backdrop-blur-sm">
+          <div className="paper-bg ink-box max-w-sm rounded-2xl p-6 text-center text-[#1a1109]">
+            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border-3 border-[#140d07] bg-[#facc15] shadow-md">
+              <RotateCw className="h-9 w-9 animate-spin text-[#140d07]" style={{ animationDuration: '3.2s' }} />
+            </div>
+            <h2 className="font-comic text-2xl text-[#dc2626]">ROTATE YOUR PHONE</h2>
+            <p className="mt-2 font-body text-sm font-bold text-[#452710]">
+              Turn your device sideways to Landscape (16:9) for the full arcade view and corner touch controls!
+            </p>
+            <button
+              onClick={() => setPortraitDismissed(true)}
+              className="ink-btn mt-4 min-h-[44px] rounded-xl bg-[#e5e7eb] px-4 py-2 font-comic text-sm text-[#1a1109]"
+            >
+              PLAY PORTRAIT ANYWAY
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Chaos Random Event Comic Banner */}

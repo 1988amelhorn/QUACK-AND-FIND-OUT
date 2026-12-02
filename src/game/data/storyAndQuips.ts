@@ -1,4 +1,15 @@
-import { RandomEventDef, StorySceneDef } from '../types';
+import { GameModeId, RandomEventDef, StorySceneDef } from '../types';
+
+export const GAME_MODES: { id: GameModeId; name: string }[] = [
+  { id: 'story', name: 'Story Mode' },
+  { id: 'endless', name: 'Endless Survival' },
+  { id: 'boss_rush', name: 'Boss Rush' },
+  { id: 'protect_nest', name: 'Protect the Nest' },
+  { id: 'one_duck_army', name: 'One Duck Army' },
+  { id: 'daily_challenge', name: 'Daily Quack Challenge' },
+  { id: 'raccoon_revenge', name: 'Raccoon Revenge' },
+  { id: 'chaos', name: 'Chaos Mode' },
+];
 
 export const COMBAT_QUIPS: string[] = [
   'You picked the wrong pond.',
@@ -63,20 +74,20 @@ export const STORY_SCENES: StorySceneDef[] = [
   {
     id: 'intro_boxing',
     triggerMapId: 'backyard_boxing',
-    title: 'Level 1: The Backyard Boxing Arena',
+    title: 'Level 1: The Raccoon Run',
     panels: [
       {
         speaker: 'Pete (White Pekin Duck)',
         portrait: 'quack_norris',
         mood: 'angry',
-        text: 'So the Trash Syndicate hired a backyard heavyweight champ to guard my stolen sourdough?!',
+        text: 'Sunset on the farm, raccoons in the barn, gators under the bridge—and they hired a backyard boxer to guard my stolen sourdough?!',
         bgTheme: '#ef4444',
       },
       {
         speaker: 'THE LEGEND',
         portrait: 'the_legend',
         mood: 'smug',
-        text: "Step inside the ropes, little duck! YOU'RE ABOUT TO GET QUACKED!",
+        text: "Step across that bridge, little duck! YOU'RE ABOUT TO GET QUACKED!",
         bgTheme: '#b45309',
       },
     ],
@@ -84,20 +95,20 @@ export const STORY_SCENES: StorySceneDef[] = [
   {
     id: 'intro_dollar',
     triggerMapId: 'dollar_disaster',
-    title: 'Level 2: Dollar Disaster',
+    title: 'Level 2: Swamp of No Return',
     panels: [
       {
         speaker: 'DIANE: THE DISCOUNT DESTROYER',
         portrait: 'diane',
         mood: 'angry',
-        text: 'Store policy says NO DUCKS, NO OUTSIDE BREAD, AND NO REFUNDS ON THIS BEATDOWN!',
+        text: 'Bayou Clearance Outpost policy says NO DUCKS, NO OUTSIDE BREAD, AND NO REFUNDS ON THIS BEATDOWN!',
         bgTheme: '#06b6d4',
       },
       {
         speaker: 'Pete (White Pekin Duck)',
         portrait: 'quack_norris',
         mood: 'heroic',
-        text: 'Check aisle four—I brought half-off duck-buckshot.',
+        text: 'Check the swamp boardwalk—I brought half-off duck-buckshot.',
         bgTheme: '#1e293b',
       },
     ],
@@ -105,20 +116,20 @@ export const STORY_SCENES: StorySceneDef[] = [
   {
     id: 'intro_smoothie',
     triggerMapId: 'smoothie_apocalypse',
-    title: 'Level 3: Smoothie Apocalypse',
+    title: 'Level 3: Trash Panda Territory',
     panels: [
       {
         speaker: 'Josh, the Throat GOAT',
         portrait: 'throat_goat_josh',
         mood: 'smug',
-        text: "Welcome to Smoothie Apocalypse! YOU'RE ABOUT TO FIND OUT WHY THEY CALL ME THE GOAT!",
+        text: "Welcome to Trash Panda Territory! YOU'RE ABOUT TO FIND OUT WHY THEY CALL ME THE GOAT!",
         bgTheme: '#ec4899',
       },
       {
         speaker: 'Pete (White Pekin Duck)',
         portrait: 'quack_norris',
         mood: 'shocked',
-        text: 'Wait—did that smoothie-apron goat just try to inhale an entire blender?! Stay back!!',
+        text: 'Wait—did that smoothie-apron goat on the neon rooftop just try to inhale an entire dumpster?! Stay back!!',
         bgTheme: '#7c3aed',
       },
     ],
@@ -126,13 +137,13 @@ export const STORY_SCENES: StorySceneDef[] = [
   {
     id: 'intro_bread_kingdom',
     triggerMapId: 'bread_kingdom',
-    title: 'Level 4: The Bread Kingdom',
+    title: 'Level 4: The Final Quackdown',
     panels: [
       {
         speaker: 'THE SANDWICH SUPREME',
         portrait: 'sandwich_supreme',
         mood: 'evil',
-        text: 'Every stolen bagel, baguette, and sourdough roll now belongs to my deli empire! I AM THE ULTIMATE MEAL DEAL!',
+        text: 'Inside this snowy mountain bunker, every stolen bagel and baguette belongs to my deli empire! I AM THE ULTIMATE MEAL DEAL!',
         bgTheme: '#f59e0b',
       },
       {

@@ -19,6 +19,7 @@ interface PortraitProps {
 }
 
 const BOSS_PORTRAIT_URLS: Record<string, string> = {
+  quack_norris: '/assets/ui/pete_portrait.png',
   the_legend: '/assets/bosses/portrait_the_legend.png',
   diane: '/assets/bosses/portrait_diane.png',
   throat_goat_josh: '/assets/bosses/portrait_throat_goat_josh.png',
@@ -40,7 +41,7 @@ export const CartoonPortrait: React.FC<PortraitProps> = ({ kind, size = 84, clas
           alt={kind}
           referrerPolicy="no-referrer"
           onError={() => setImgFailed(true)}
-          className="h-full w-full object-cover object-center"
+          className="h-full w-full object-cover object-top"
         />
       </div>
     );

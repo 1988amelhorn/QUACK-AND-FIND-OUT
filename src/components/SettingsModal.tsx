@@ -43,6 +43,7 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
   const [vibration, setVibration] = useState(save.settings.vibration);
   const [leftHanded, setLeftHanded] = useState(save.settings.leftHanded);
   const [minimalHud, setMinimalHud] = useState(save.settings.minimalHud);
+  const [reduceEffects, setReduceEffects] = useState(save.settings.reduceEffects);
 
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -63,6 +64,7 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
     save.settings.vibration = vibration;
     save.settings.leftHanded = leftHanded;
     save.settings.minimalHud = minimalHud;
+    save.settings.reduceEffects = reduceEffects;
     SaveManager.save();
     SoundEngine.syncVolumes();
   };
@@ -400,7 +402,7 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <span>Desktop Auto-Aim &amp; Fire</span>
+              <span>Auto-Aim Assist</span>
               <button
                 onClick={() => {
                   const next = !autoAim;
@@ -411,6 +413,21 @@ export const SettingsModal: React.FC<Props> = ({ onClose, onReplayTutorial }) =>
                 className={`ink-btn min-h-[36px] rounded-lg px-4 py-1 font-comic text-xs ${autoAim ? 'bg-[#22c55e]' : 'bg-[#e5e7eb]'}`}
               >
                 {autoAim ? 'ON' : 'OFF'}
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <span>Reduce Visual Effects (Battery Saver)</span>
+              <button
+                onClick={() => {
+                  const next = !reduceEffects;
+                  setReduceEffects(next);
+                  save.settings.reduceEffects = next;
+                  SaveManager.save();
+                }}
+                className={`ink-btn min-h-[36px] rounded-lg px-4 py-1 font-comic text-xs ${reduceEffects ? 'bg-[#fde047]' : 'bg-[#e5e7eb]'}`}
+              >
+                {reduceEffects ? 'REDUCED' : 'FULL FX'}
               </button>
             </div>
           </div>

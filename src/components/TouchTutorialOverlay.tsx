@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Crosshair, Move, RotateCw, Shield, Sparkles, Zap } from 'lucide-react';
 import { SoundEngine } from '../game/audio/SoundEngine';
 import { SaveManager } from '../game/save/SaveManager';
-import { ControlMode } from '../game/types';
 
 interface Props {
   onComplete: () => void;
@@ -11,11 +10,9 @@ interface Props {
 export const TouchTutorialOverlay: React.FC<Props> = ({ onComplete }) => {
   const save = SaveManager.get();
   const [step, setStep] = useState(0);
-  const [mode, setMode] = useState<ControlMode>(save.settings.controlMode);
 
   const finish = () => {
     save.settings.tutorialCompleted = true;
-    save.settings.controlMode = mode;
     SaveManager.save();
     SoundEngine.playQuack(1.15);
     onComplete();
@@ -23,29 +20,28 @@ export const TouchTutorialOverlay: React.FC<Props> = ({ onComplete }) => {
 
   const steps = [
     {
-      title: '1. MOVE PETE ANYWHERE',
+      title: '1. RUN, CROUCH & CLIMB',
       icon: Move,
       color: '#ff7e1a',
-      body: 'Use your Left Thumb anywhere on the lower-left zone to steer Pete 360 degrees. In Floating mode, the stick spawns right where your thumb lands!',
+      body: 'Tap the Left & Right buttons to run across platforms and wooden bridges. Use Up/Down near ladders to climb underground bunkers or crouch!',
     },
     {
-      title: '2. CHOOSE YOUR AIM STYLE',
-      icon: Crosshair,
-      color: '#38bdf8',
-      body: 'Pick how you want to shoot. You can change this anytime in Settings:',
-      showModePicker: true,
-    },
-    {
-      title: '3. DODGE, ABILITIES & SWITCH',
+      title: '2. JUMP & DOUBLE-JUMP',
       icon: Zap,
-      color: '#facc15',
-      body: 'Tap ROLL to dash cleanly through enemy bullets, tap the Lightning button for your Special Ability, and tap Weapon Switch to cycle your arsenal.',
+      color: '#38bdf8',
+      body: 'Tap the Jump Arrow once to leap over water & alligators, and tap it again mid-air for a feather-powered Double Jump!',
     },
     {
-      title: '4. RESCUE & FIND SECRETS',
+      title: '3. SHOOT, AIM & SWAP GUNS',
+      icon: Crosshair,
+      color: '#facc15',
+      body: 'Hold the big Red FIRE button to blast enemies, drag the Crosshair to aim any direction (or tap for Alt-Fire), and tap the 5-slot belt to switch guns!',
+    },
+    {
+      title: '4. GOLDEN EGGS & BOSS ARENAS',
       icon: Sparkles,
       color: '#22c55e',
-      body: 'Shoot glowing cracked walls to uncover hidden rooms, free caged ducklings when prompted, and grab bread & coins to upgrade at Duck HQ!',
+      body: 'Shoot explosive red barrels & cracked bunker walls, grab Golden Eggs, hit Checkpoints, and defeat each level Boss at the end of the trail!',
     },
   ];
 
@@ -81,46 +77,6 @@ export const TouchTutorialOverlay: React.FC<Props> = ({ onComplete }) => {
             {current.body}
           </p>
         </div>
-
-        {current.showModePicker && (
-          <div className="mt-3 grid grid-cols-1 gap-2">
-            {(
-              [
-                {
-                  id: 'casual',
-                  name: 'CASUAL (Default)',
-                  desc: 'Auto-aim & auto-fire nearest enemies. Just move & dodge!',
-                },
-                {
-                  id: 'hybrid',
-                  name: 'HYBRID',
-                  desc: 'Auto-aims targets, tap FIRE or drag stick to override.',
-                },
-                {
-                  id: 'advanced',
-                  name: 'ADVANCED TWIN-STICK',
-                  desc: 'Full manual 360° aiming & firing with your right thumb.',
-                },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                onClick={() => {
-                  SoundEngine.playUiClick();
-                  setMode(opt.id);
-                  save.settings.controlMode = opt.id;
-                  SaveManager.save();
-                }}
-                className={`ink-btn rounded-xl p-2.5 text-left ${
-                  mode === opt.id ? 'bg-[#facc15] text-[#1a1109]' : 'bg-[#fff7ed] text-[#452710]'
-                }`}
-              >
-                <div className="font-comic text-sm">{opt.name}</div>
-                <div className="text-[11px] font-semibold">{opt.desc}</div>
-              </button>
-            ))}
-          </div>
-        )}
 
         {step === 2 && (
           <div className="mt-3 flex justify-center gap-3 text-[11px] font-bold text-[#452710]">

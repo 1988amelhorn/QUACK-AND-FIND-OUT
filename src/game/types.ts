@@ -111,6 +111,9 @@ export type EnemySpecies =
   | 'turtle'
   | 'alligator'
   | 'snake'
+  | 'boar'
+  | 'skunk'
+  | 'goose_enemy'
   | 'mink'
   | 'bobcat'
   | 'weasel'
@@ -128,6 +131,7 @@ export interface EnemyDef {
   radius: number;
   xpValue: number;
   behavior: string;
+  weakness?: string;
   color: string;
   accent: string;
   quips: string[];
@@ -185,6 +189,10 @@ export interface MapDef {
   groundAccent: string;
   waterColor: string;
   propType:
+    | 'sunset_farm'
+    | 'dark_swamp'
+    | 'neon_city'
+    | 'mountain_bunker'
     | 'boxing'
     | 'store'
     | 'smoothie'
@@ -311,6 +319,7 @@ export interface SaveData {
   coins: number;
   bread: number;
   goldenDucks: number;
+  goldenEggs: number;
   newGamePlusLevel: number;
   selectedCharacter: string;
   selectedWeapon: string;
@@ -336,6 +345,8 @@ export interface SaveData {
   dailyCompletedDate: string | null;
   bossRecords: Record<string, BossRecord>;
   mapBestScores: Record<string, number>;
+  mapBestTimesSec: Record<string, number>;
+  mapRatings: Record<string, 'S' | 'A' | 'B' | 'C'>;
   mapStars: Record<string, number>;
   stats: {
     totalKills: number;
@@ -357,6 +368,7 @@ export interface SaveData {
     screenShake: number;
     graphicsQuality: GraphicsQuality;
     autoQuality: boolean;
+    reduceEffects: boolean;
     autoAim: boolean;
     mobileControls: 'auto' | 'on' | 'off';
     controlMode: ControlMode;
@@ -372,13 +384,25 @@ export interface SaveData {
   };
 }
 
+export interface HudSlotWeapon {
+  id: string;
+  name: string;
+  fireType: WeaponFireType;
+  color: string;
+  unlocked: boolean;
+  evolved: boolean;
+}
+
 export interface HudSnapshot {
   hp: number;
   maxHp: number;
+  lives: number;
+  maxLives: number;
   armor: number;
   maxArmor: number;
   ammo: number;
   maxAmmo: number;
+  reserveAmmo: number;
   reloading: boolean;
   reloadProgress: number;
   xp: number;
@@ -390,11 +414,14 @@ export interface HudSnapshot {
   elapsedSec: number;
   coinsEarned: number;
   breadEarned: number;
+  goldenEggs: number;
   ducklingsRescued: number;
   ducklingsTotal: number;
+  weaponId: string;
   weaponName: string;
   weaponEvolved: boolean;
   weaponsOwned: { id: string; name: string; evolved: boolean }[];
+  slotWeapons: HudSlotWeapon[];
   activeWeaponIdx: number;
   abilityName: string;
   abilityCooldownRatio: number;
@@ -414,6 +441,7 @@ export interface HudSnapshot {
     playerX: number;
     playerY: number;
     worldSize: number;
+    worldHeight?: number;
     visitedCells: string[];
     bossPos: { x: number; y: number } | null;
     ducklingsPos: { x: number; y: number }[];
@@ -425,6 +453,15 @@ export interface HudSnapshot {
   quipText: string | null;
   nearbyPrompt: string | null;
   mapName: string;
+  levelBanner: string;
   modeName: string;
   inWater: boolean;
+  crouching: boolean;
+  onLadder: boolean;
+  distanceProgress: number;
+  speedBoostActive: boolean;
+  invincibleActive: boolean;
+  overdriveActive: boolean;
+  checkpointIndex: number;
+  checkpointTotal: number;
 }

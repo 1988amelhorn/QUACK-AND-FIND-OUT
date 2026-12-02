@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CHARACTERS, RACCOON_REVENGE_CHAR } from '../data/characters';
 import { BOSSES, ENEMIES } from '../data/enemies';
 import { BossDef, DuckCharacterDef, EnemySpecies } from '../types';
+import { generateSideScrollTextures, regenerateSideScrollCharacter } from './SideScrollArtist';
 
 const INK = '#1a1109';
 
@@ -913,6 +914,7 @@ export function regenerateCharacterTextures(
     drawDuckToContext(ctx, char, frame, state, equippedCosmetics);
     scene.textures.addCanvas(key, c);
   });
+  regenerateSideScrollCharacter(scene, charId, equippedCosmetics);
 }
 
 export function generateAllPhaserTextures(scene: Phaser.Scene, onProgress?: (pct: number) => void): void {
@@ -1659,6 +1661,10 @@ export function generateAllPhaserTextures(scene: Phaser.Scene, onProgress?: (pct
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  });
+
+  generateSideScrollTextures(scene, (pct) => {
+    if (onProgress) onProgress(0.75 + pct * 0.25);
   });
 
   if (onProgress) onProgress(1);

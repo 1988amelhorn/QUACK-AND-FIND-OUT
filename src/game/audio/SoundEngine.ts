@@ -154,6 +154,104 @@ class SoundEngineClass {
     }
   }
 
+  public playJump(doubleJump = false): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(doubleJump ? 340 : 220, now);
+    osc.frequency.exponentialRampToValueAtTime(doubleJump ? 680 : 460, now + 0.11);
+    gain.gain.setValueAtTime(0.24, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.13);
+  }
+
+  public playSplash(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const dur = 0.22;
+    const bufSize = Math.floor(ctx.sampleRate * dur);
+    const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * (1 - i / bufSize);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(680, now);
+    filter.frequency.exponentialRampToValueAtTime(280, now + dur);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxGain);
+    noise.start(now);
+  }
+
+  public playReloadClick(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    [0, 0.09].forEach((offset, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(i === 0 ? 520 : 780, now + offset);
+      gain.gain.setValueAtTime(0.14, now + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.045);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.05);
+    });
+  }
+
+  public playHurt(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.16);
+    gain.gain.setValueAtTime(0.32, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start(now);
+    osc.stop(now + 0.18);
+    this.playQuack(1.3);
+  }
+
+  public playGoldenEgg(): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.sfxGain) return;
+    const notes = [659.25, 880, 1174.66];
+    const now = ctx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.045);
+      gain.gain.setValueAtTime(0.22, now + i * 0.045);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.16);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.17);
+    });
+  }
+
   public playShoot(fireType: WeaponFireType): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.sfxGain) return;
@@ -196,20 +294,41 @@ class SoundEngineClass {
       return;
     }
 
-    // Punchy noise + bass pop for guns/shotguns/gatling
+    // Punchy noise + bass pop for shotguns, pistols, gatlings, egg/feather launchers
     const isHeavy = fireType === 'shotgun' || fireType === 'nuke' || fireType === 'explosive';
-    const dur = isHeavy ? 0.16 : 0.08;
+    const dur = isHeavy ? 0.17 : 0.085;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = isHeavy ? 'triangle' : 'square';
-    osc.frequency.setValueAtTime(isHeavy ? 175 : 290, now);
+    osc.frequency.setValueAtTime(
+      isHeavy ? 170 : fireType === 'feather' ? 460 : fireType === 'bouncing' ? 360 : 290,
+      now
+    );
     osc.frequency.exponentialRampToValueAtTime(52, now + dur);
-    gain.gain.setValueAtTime(isHeavy ? 0.36 : 0.2, now);
+    gain.gain.setValueAtTime(isHeavy ? 0.38 : 0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
     osc.connect(gain);
     gain.connect(this.sfxGain);
     osc.start(now);
     osc.stop(now + dur + 0.01);
+
+    if (isHeavy) {
+      // Crisp shotgun crack transient
+      const bufSize = Math.floor(ctx.sampleRate * 0.09);
+      const buffer = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufSize, 1.8);
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.28, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      noise.connect(ng);
+      ng.connect(this.sfxGain);
+      noise.start(now);
+    }
   }
 
   public playExplosion(big = false): void {

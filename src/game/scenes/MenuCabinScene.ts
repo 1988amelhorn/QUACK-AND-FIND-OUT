@@ -359,13 +359,20 @@ export class MenuCabinScene extends Phaser.Scene {
 
   private createAnimatedActors(): void {
     const charId = SaveManager.get().selectedCharacter;
-    const baseScale = 1.45 * (CHARACTERS_BY_ID[charId]?.scale || 1);
-    this.quackSprite = this.add.sprite(335, 445, `char_${charId}_0`).setScale(baseScale).setDepth(20);
+    const isPete = charId === 'quack_norris';
+    const baseScale = (isPete ? 0.44 : 1.35) * (CHARACTERS_BY_ID[charId]?.scale || 1);
+    const startKey = isPete
+      ? 'art_pete_idle_0'
+      : this.textures.exists(`ss_char_${charId}_idle_0`)
+        ? `ss_char_${charId}_idle_0`
+        : `char_${charId}_0`;
+    this.quackSprite = this.add.sprite(335, 445, startKey).setScale(baseScale).setDepth(20);
     this.quackSprite.setInteractive({ useHandCursor: true });
     this.quackSprite.on('pointerdown', () => {
       SoundEngine.unlock();
       SoundEngine.playQuack(1);
-      const curScale = 1.45 * (CHARACTERS_BY_ID[SaveManager.get().selectedCharacter]?.scale || 1);
+      const curChar = SaveManager.get().selectedCharacter;
+      const curScale = (curChar === 'quack_norris' ? 0.44 : 1.35) * (CHARACTERS_BY_ID[curChar]?.scale || 1);
       this.tweens.add({
         targets: this.quackSprite,
         scaleY: curScale * 1.14,
@@ -381,14 +388,18 @@ export class MenuCabinScene extends Phaser.Scene {
       this.swimmingDucks.push(d);
     }
 
-    // Peeking raccoons behind bushes
+    // Peeking raccoons behind bushes (illustrated sprites!)
     const bushPos = [
       { x: 545, y: 315 },
       { x: 1015, y: 315 },
       { x: 255, y: 650 },
     ];
     bushPos.forEach((bp, i) => {
-      const r = this.add.sprite(bp.x, bp.y, 'enemy_raccoon_0').setScale(0.85).setDepth(3);
+      const r = this.add
+        .sprite(bp.x, bp.y, 'art_raccoon_run_0')
+        .setScale(0.42)
+        .setFlipX(i === 0)
+        .setDepth(3);
       this.peekingRaccoons.push({ sprite: r, baseY: bp.y, phase: i * 2.1 });
     });
 
@@ -543,9 +554,15 @@ export class MenuCabinScene extends Phaser.Scene {
 
     // Animate selected duck idle waddle
     const charId = SaveManager.get().selectedCharacter;
-    const desiredScale = 1.45 * (CHARACTERS_BY_ID[charId]?.scale || 1);
-    const f = Math.floor(time / 240) % 4;
-    const key = `char_${charId}_${f}`;
+    const isPete = charId === 'quack_norris';
+    const desiredScale = (isPete ? 0.44 : 1.35) * (CHARACTERS_BY_ID[charId]?.scale || 1);
+    const f4 = Math.floor(time / 220) % 4;
+    const f2 = Math.floor(time / 280) % 2;
+    const key = isPete
+      ? `art_pete_idle_${f4}`
+      : this.textures.exists(`ss_char_${charId}_idle_${f2}`)
+        ? `ss_char_${charId}_idle_${f2}`
+        : `char_${charId}_${f4}`;
     if (this.textures.exists(key) && this.quackSprite.texture.key !== key) {
       this.quackSprite.setTexture(key);
     }

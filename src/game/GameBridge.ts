@@ -19,13 +19,16 @@ export interface RunResult {
   raccoonsKilled: number;
   bossesKilled: number;
   ducklingsRescued: number;
+  goldenEggsCollected: number;
+  secretsFound: number;
   elapsedSec: number;
   coinsEarned: number;
   breadEarned: number;
   maxDamage: number;
   biggestStreak: number;
+  rating: 'S' | 'A' | 'B' | 'C';
   newlyUnlockedAchievements: string[];
-  newlyUnlockedRewards?: { weaponName?: string; cosmeticName?: string };
+  newlyUnlockedRewards?: { weaponName?: string; cosmeticName?: string; characterName?: string };
   defeatedBossId?: string;
   starsEarned?: number;
   trueEndingTriggered?: boolean;
@@ -43,11 +46,18 @@ export type MenuSceneryAction =
   | 'settings';
 
 export interface MobileInputState {
-  moveX: number;
-  moveY: number;
+  left: boolean;
+  right: boolean;
+  up: boolean;
+  down: boolean;
+  jumpHeld: boolean;
+  jumpQueued: boolean;
+  fireHeld: boolean;
   aimX: number;
   aimY: number;
   aimActive: boolean;
+  moveX: number;
+  moveY: number;
   firing: boolean;
   manualFire: boolean;
   secondaryFiring: boolean;
@@ -70,22 +80,36 @@ class GameBridgeClass {
   public onMusicMood: (mood: MusicMood) => void = () => {};
 
   public mobileInput: MobileInputState = {
-    moveX: 0,
-    moveY: 0,
+    left: false,
+    right: false,
+    up: false,
+    down: false,
+    jumpHeld: false,
+    jumpQueued: false,
+    fireHeld: false,
     aimX: 0,
     aimY: 0,
     aimActive: false,
+    moveX: 0,
+    moveY: 0,
     firing: false,
     manualFire: false,
     secondaryFiring: false,
   };
 
   public resetMobileInput(): void {
-    this.mobileInput.moveX = 0;
-    this.mobileInput.moveY = 0;
+    this.mobileInput.left = false;
+    this.mobileInput.right = false;
+    this.mobileInput.up = false;
+    this.mobileInput.down = false;
+    this.mobileInput.jumpHeld = false;
+    this.mobileInput.jumpQueued = false;
+    this.mobileInput.fireHeld = false;
     this.mobileInput.aimX = 0;
     this.mobileInput.aimY = 0;
     this.mobileInput.aimActive = false;
+    this.mobileInput.moveX = 0;
+    this.mobileInput.moveY = 0;
     this.mobileInput.firing = false;
     this.mobileInput.manualFire = false;
     this.mobileInput.secondaryFiring = false;

@@ -54,14 +54,19 @@ export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCab
             : deathCopy.title}
         </h2>
 
-        {result.victory && stars > 0 && (
-          <div className="mt-2 flex items-center justify-center gap-1.5">
-            {[1, 2, 3].map((s) => (
-              <Star
-                key={s}
-                className={`h-7 w-7 ${s <= stars ? 'fill-[#facc15] text-[#1a1109]' : 'text-[#a8a29e]'}`}
-              />
-            ))}
+        {result.victory && (
+          <div className="mt-2 flex items-center justify-center gap-3">
+            <div className="flex items-center gap-1">
+              {[1, 2, 3].map((s) => (
+                <Star
+                  key={s}
+                  className={`h-7 w-7 ${s <= stars ? 'fill-[#facc15] text-[#1a1109]' : 'text-[#a8a29e]'}`}
+                />
+              ))}
+            </div>
+            <span className="ink-box-sm rounded-lg bg-[#facc15] px-2.5 py-0.5 font-comic text-xl text-[#1a1109]">
+              RANK {result.rating}
+            </span>
           </div>
         )}
 
@@ -73,9 +78,11 @@ export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCab
 
         {/* Stats Breakdown */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 text-left font-num text-xs font-bold sm:grid-cols-3">
-          <div className="ink-box-sm rounded-lg bg-[#fff7ed] p-2.5">Wave Reached: {result.wave}</div>
           <div className="ink-box-sm rounded-lg bg-[#fff7ed] p-2.5">Predators KO: {result.kills}</div>
-          <div className="ink-box-sm rounded-lg bg-[#fff7ed] p-2.5">Time: {result.elapsedSec}s</div>
+          <div className="ink-box-sm rounded-lg bg-[#fff7ed] p-2.5">Golden Eggs: {result.goldenEggsCollected}</div>
+          <div className="ink-box-sm rounded-lg bg-[#fff7ed] p-2.5">
+            Time: {Math.floor(result.elapsedSec / 60)}:{String(result.elapsedSec % 60).padStart(2, '0')}
+          </div>
           <div className="ink-box-sm rounded-lg bg-[#fef08a] p-2.5">Coins: +{result.coinsEarned}</div>
           <div className="ink-box-sm rounded-lg bg-[#fef08a] p-2.5">Bread: +{result.breadEarned}</div>
           <div className="ink-box-sm rounded-lg bg-[#bbf7d0] p-2.5">Ducklings: {result.ducklingsRescued}</div>
