@@ -78,11 +78,21 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
       setCompactScreen(window.innerWidth < 900 || window.innerHeight < 520);
       setIsTouchDevice(s.mobileControls === 'on' || (s.mobileControls === 'auto' && hasTouch));
     };
-    const syncFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    const releaseControls = () => {
+      GameBridge.resetMobileInput();
+      leftPtrRef.current = rightPtrRef.current = jumpPtrRef.current = firePtrRef.current = null;
+      setLeftHeld(false); setRightHeld(false); setJumpHeld(false); setFireHeld(false);
+    };
+    const onVisibility = () => { if (document.hidden) releaseControls(); };
+    window.addEventListener('blur', releaseControls);
+    document.addEventListener('visibilitychange', onVisibility);
+    const syncFs = () => { releaseControls(); setIsFullscreen(Boolean(document.fullscreenElement)); };
     syncDevice();
     window.addEventListener('resize', syncDevice);
     document.addEventListener('fullscreenchange', syncFs);
     return () => {
+      window.removeEventListener('blur', releaseControls);
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', syncDevice);
       document.removeEventListener('fullscreenchange', syncFs);
       GameBridge.resetMobileInput();
@@ -434,6 +444,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                   setLeft(false);
                 }
               }}
+              onLostPointerCapture={(e) => { if (leftPtrRef.current === e.pointerId) { leftPtrRef.current = null; setLeft(false); } }}
               onPointerCancel={() => {
                 leftPtrRef.current = null;
                 setLeft(false);
@@ -464,6 +475,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                   setRight(false);
                 }
               }}
+              onLostPointerCapture={(e) => { if (rightPtrRef.current === e.pointerId) { rightPtrRef.current = null; setRight(false); } }}
               onPointerCancel={() => {
                 rightPtrRef.current = null;
                 setRight(false);
@@ -547,8 +559,9 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                     setJumpHeld(false);
                   }
                 }}
+                onLostPointerCapture={(e) => { if (jumpPtrRef.current === e.pointerId) { jumpPtrRef.current = null; GameBridge.mobileInput.jumpHeld = false; setJumpHeld(false); } }}
                 onPointerCancel={() => {
-                  jumpPtrRef.current = null;
+                jumpPtrRef.current = null;
                   GameBridge.mobileInput.jumpHeld = false;
                   setJumpHeld(false);
                 }}
@@ -582,6 +595,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                   setFireHeld(false);
                 }
               }}
+              onLostPointerCapture={(e) => { if (firePtrRef.current === e.pointerId) { firePtrRef.current = null; GameBridge.mobileInput.fireHeld = false; setFireHeld(false); } }}
               onPointerCancel={() => {
                 firePtrRef.current = null;
                 GameBridge.mobileInput.fireHeld = false;
