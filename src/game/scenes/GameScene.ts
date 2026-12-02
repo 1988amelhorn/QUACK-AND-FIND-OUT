@@ -2191,16 +2191,15 @@ export class GameScene extends Phaser.Scene {
     const downJust =
       Phaser.Input.Keyboard.JustDown(this.keys.down) || Phaser.Input.Keyboard.JustDown(this.keys.s);
 
-    const pointerDown = this.input.activePointer.isDown && !mob.aimActive;
+    // Fire only from an explicit attack control. Movement and jump touches
+    // must never trigger the weapon, even with an older saved autoShoot setting.
     const fireHeld =
       this.keys.fireJ.isDown ||
       this.keys.fireZ.isDown ||
       mob.fireHeld ||
       mob.firing ||
       mob.manualFire ||
-      gp.fireHeld ||
-      pointerDown ||
-      SaveManager.get().settings.autoShoot;
+      gp.fireHeld;
 
     if (jumpJust) this.jumpBufferTimer = 0.14;
     else if (this.jumpBufferTimer > 0) this.jumpBufferTimer -= dt;
