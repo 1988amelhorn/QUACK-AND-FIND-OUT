@@ -2204,7 +2204,7 @@ export class GameScene extends Phaser.Scene {
       mob.manualFire ||
       gp.fireHeld;
 
-    if (jumpJust) this.jumpBufferTimer = 0.14;
+    if (jumpJust) this.jumpBufferTimer = 0.18;
     else if (this.jumpBufferTimer > 0) this.jumpBufferTimer -= dt;
 
     // Player Physics (Zipline / Mine Cart / Platforming)
@@ -2277,6 +2277,8 @@ export class GameScene extends Phaser.Scene {
         this.jumpsUsed = 0;
       } else {
         this.pvy += grav * dt;
+        // Short taps produce short hops; holding jump preserves full height.
+        if (!jumpHeld && this.pvy < -280 && !this.groundPounding) this.pvy = Math.min(-280, this.pvy + 1800 * dt);
         if (jumpHeld && this.pvy > 135 && !this.groundPounding) {
           // Wing-Glide!
           this.pvy = 135;
@@ -2398,7 +2400,7 @@ export class GameScene extends Phaser.Scene {
       }
 
       if (this.grounded) {
-        this.coyoteTimer = 0.11;
+        this.coyoteTimer = 0.14;
         this.jumpsUsed = 0;
         if (!wasGrounded && this.groundPounding) {
           this.groundPounding = false;
@@ -2615,11 +2617,13 @@ export class GameScene extends Phaser.Scene {
 
     // Checkpoints
     this.checkpointViews.forEach((cpv) => {
-      if (!cpv.data.activated && Math.abs(this.px - cpv.data.x) < 48) {
+      if (!cpv.data.activated && Math.abs(this.px - cpv.data.x) < 65 && Math.abs(this.py - cpv.data.y) < 100) {
         cpv.data.activated = true;
         cpv.spr.setTexture('ss_checkpoint_on');
-        this.respawnX = cpv.data.x;
-        this.respawnY = cpv.data.y - 36;
+        if (cpv.data.x >= this.respawnX) {
+          this.respawnX = cpv.data.x;
+          this.respawnY = cpv.data.y - 36;
+        }
         this.hp = Math.min(this.maxHp, this.hp + 30);
         SoundEngine.playPickup();
         this.showBanner(`CHECKPOINT: ${cpv.data.label.toUpperCase()}`, 2.4);
