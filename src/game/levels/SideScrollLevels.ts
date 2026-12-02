@@ -327,6 +327,9 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
     }
   };
   const biomeProps = worldSceneryKinds();
+  const verticalWorld = [4, 6, 8].includes(lvlNum);
+  const machineryWorld = [1, 7, 9].includes(lvlNum);
+  const wetWorld = [2, 8].includes(lvlNum);
 
   // Scenery props across the whole level (varied starting landmarks per biome)
   if (mapDef.id === 'world_1_industrial') {
@@ -383,7 +386,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
       const gapW = 350 + Math.min(90, (lvlNum - 1) * 10) + Math.floor(rng() * 70);
       const waterY = baseGroundY + 34;
       // Alternate safe water crossings with real platforming pits.
-      const dryPit = chunkIdx % 6 === 3 || (lvlNum >= 6 && chunkIdx % 9 === 0);
+      const dryPit = (!wetWorld && chunkIdx % 6 === 3) || (lvlNum >= 6 && chunkIdx % 9 === 0);
 
       if (!dryPit) waterZones.push({
         x: cursorX,
@@ -525,7 +528,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         const pW = 210 + Math.floor(rng() * 90);
         const pX = cursorX + 130 + rng() * Math.max(40, segW - pW - 220);
         const pY = segTopY - (125 + Math.floor(rng() * 35));
-        const isMovingY = chunkIdx % (lvlNum >= 5 ? 3 : 5) === 0;
+        const isMovingY = chunkIdx % (machineryWorld ? 2 : lvlNum >= 5 ? 3 : 5) === 0;
 
         platforms.push({
           id: `plat_${chunkIdx}_a`,
@@ -543,7 +546,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         });
 
         // Bounce pad leading to high shelf every ~3 chunks
-        if (chunkIdx % 3 === 1) {
+        if (chunkIdx % (verticalWorld ? 2 : 3) === 1) {
           bouncePads.push({
             x: pX - 55,
             y: segTopY,
@@ -569,7 +572,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         }
 
         // Mine cart rail on rocky / industrial chunks
-        if (chunkIdx % 7 === 4 && segW > 780) {
+        if (chunkIdx % (machineryWorld ? 3 : 7) === (machineryWorld ? 1 : 4) && segW > 780) {
           mineCarts.push({
             id: `cart_${chunkIdx}`,
             x: cursorX + 200,
@@ -640,7 +643,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
             : cursorX + 185 + (e / Math.max(1, count)) * Math.max(210, segW - 320);
           // Favor raccoon encounters (~70% raccoons, rest biome wildlife)
           const species = pickLand(e % 3 !== 2);
-          const behavior = behaviors[(chunkIdx + e) % behaviors.length];
+          const behavior = behaviors[(chunkIdx + e + lvlNum) % behaviors.length];
           enemySpawns.push({
             x: ex,
             y: onPlat ? pY - 28 : segTopY - 28,
@@ -665,7 +668,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         }
 
         // Rescuable Duckling Cages (4-5 cages across campaign worlds!)
-        if (chunkIdx === 3 || chunkIdx === 7 || (isCampaignWorld && (chunkIdx === 11 || chunkIdx === 15))) {
+        if (chunkIdx === 4 || chunkIdx === 7 || (isCampaignWorld && (chunkIdx === 11 || chunkIdx === 14))) {
           cages.push({
             id: `cage_${chunkIdx}`,
             x: pX + pW * 0.5,
