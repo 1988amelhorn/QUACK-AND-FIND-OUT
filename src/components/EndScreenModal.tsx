@@ -10,10 +10,11 @@ import { CartoonPortrait } from './CartoonPortraits';
 interface Props {
   result: RunResult;
   onRetry: () => void;
+  onNextLevel?: () => void;
   onReturnToCabin: () => void;
 }
 
-export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCabin }) => {
+export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCabin, onNextLevel }) => {
   const deathCopy = useMemo(
     () => DEATH_TITLES[Math.floor(Math.random() * DEATH_TITLES.length)],
     []
@@ -144,11 +145,11 @@ export const EndScreenModal: React.FC<Props> = ({ result, onRetry, onReturnToCab
           <button
             onClick={() => {
               SoundEngine.playQuack(1.1);
-              onRetry();
+              (onNextLevel || onRetry)();
             }}
             className="ink-btn flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#ff7e1a] py-3 font-comic text-2xl text-[#1a1109]"
           >
-            <RotateCcw className="h-5 w-5" /> PLAY AGAIN
+            {onNextLevel ? <>NEXT LEVEL ▶</> : <><RotateCcw className="h-5 w-5" /> PLAY AGAIN</>}
           </button>
           <button
             onClick={() => {
