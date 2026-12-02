@@ -382,8 +382,10 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
     if (isWaterGap) {
       const gapW = 390 + Math.floor(rng() * 140);
       const waterY = baseGroundY + 34;
+      // Alternate safe water crossings with real platforming pits.
+      const dryPit = chunkIdx % 6 === 3;
 
-      waterZones.push({
+      if (!dryPit) waterZones.push({
         x: cursorX,
         w: gapW,
         surfaceY: waterY,
@@ -411,7 +413,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
           x2: cursorX + gapW - 10,
           y2: baseGroundY - 140,
         });
-      } else {
+      } else if (!dryPit) {
         grounds.push({
           x: cursorX + 10,
           w: gapW - 20,
@@ -436,25 +438,25 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
       platforms.push({
         id: `gap_plat_${chunkIdx}`,
         x: cursorX + gapW * 0.24,
-        y: baseGroundY - 140,
+        y: baseGroundY - (dryPit ? 75 : 140),
         w: Math.max(150, gapW * 0.52),
         h: 22,
         oneWay: true,
-        moving: chunkIdx % 9 === 0,
+        moving: !dryPit && chunkIdx % 9 === 0,
         moveAxis: 'x',
         moveRange: 85,
         moveSpeed: 1.5,
         origX: cursorX + gapW * 0.24,
-        origY: baseGroundY - 140,
+        origY: baseGroundY - (dryPit ? 75 : 140),
       });
 
       goldenEggs.push(
-        { id: `egg_w_${chunkIdx}_1`, x: cursorX + gapW * 0.4, y: baseGroundY - 184, collected: false, value: 1 },
-        { id: `egg_w_${chunkIdx}_2`, x: cursorX + gapW * 0.6, y: baseGroundY - 184, collected: false, value: 1 }
+        { id: `egg_w_${chunkIdx}_1`, x: cursorX + gapW * 0.4, y: baseGroundY - (dryPit ? 119 : 184), collected: false, value: 1 },
+        { id: `egg_w_${chunkIdx}_2`, x: cursorX + gapW * 0.6, y: baseGroundY - (dryPit ? 119 : 184), collected: false, value: 1 }
       );
 
       // ALLIGATORS ONLY IN WATER ZONES (strictly clamped to water surface & bounds!)
-      if (hasAlligators || chunkIdx % 2 === 0) {
+      if (!dryPit && (hasAlligators || chunkIdx % 2 === 0)) {
         enemySpawns.push({
           x: cursorX + gapW * 0.5,
           y: waterY + 24,
