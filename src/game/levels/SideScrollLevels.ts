@@ -510,6 +510,15 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         }
       }
 
+      // Optional elevated collectible routes reward exploration rather than rushing.
+      if (!nearMiniboss && chunkIdx > 1 && chunkIdx % 4 === 0) {
+        const shelfX = cursorX + segW * 0.62;
+        const shelfY = segTopY - 95;
+        platforms.push({ id: `bonus_shelf_${chunkIdx}`, x: shelfX, y: shelfY, w: 150, h: 22, oneWay: true, origX: shelfX, origY: shelfY });
+        for (let j = 0; j < 3; j++) {
+          goldenEggs.push({ id: `bonus_egg_${chunkIdx}_${j}`, x: shelfX + 30 + j * 45, y: shelfY - 40, collected: false, value: 1 });
+        }
+      }
       // Destructible Wooden Sign in select chunks!
       if (!nearMiniboss && chunkIdx % 3 === 1) {
         crates.push({
