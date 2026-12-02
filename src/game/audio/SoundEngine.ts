@@ -884,7 +884,7 @@ class SoundEngineClass {
     const isKick =
       mode === 'driving' ? step % 4 === 0 || step % 8 === 6 : mode === 'groove' ? step % 4 === 0 : step % 8 === 0;
     const isBrush =
-      mode === 'driving' ? step % 2 === 1 : mode === 'groove' ? step % 2 === 1 : mode === 'folk' ? step % 4 === 2 : step % 4 === 2;
+      mode === 'driving' ? step % 4 === 2 || step % 4 === 3 : mode === 'groove' ? step % 2 === 1 : mode === 'folk' ? step % 4 === 2 : step % 4 === 2;
 
     if (isKick) {
       const osc = this.ctx.createOscillator();
@@ -892,7 +892,7 @@ class SoundEngineClass {
       osc.type = 'sine';
       osc.frequency.setValueAtTime(92, now);
       osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
-      g.gain.setValueAtTime(0.14, now);
+      g.gain.setValueAtTime(mode === 'driving' ? 0.24 : 0.14, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
       osc.connect(g);
       g.connect(this.musicFilter);
@@ -915,7 +915,7 @@ class SoundEngineClass {
       bp.frequency.value = 3200;
       bp.Q.value = 1.2;
       const g = this.ctx.createGain();
-      g.gain.setValueAtTime(0.032, now);
+      g.gain.setValueAtTime(mode === 'driving' ? (step % 4 === 2 ? 0.11 : 0.035) : 0.032, now);
       g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
       noise.connect(bp);
       bp.connect(g);
@@ -933,7 +933,25 @@ class SoundEngineClass {
     }
     if (mood === 'none') return;
 
-    const cfg = ARRANGEMENTS[mood] || ARRANGEMENTS.pond;
+    const original = ARRANGEMENTS[mood] || ARRANGEMENTS.pond;
+    const boss = mood.startsWith('boss_');
+    const action = boss || mood.startsWith('world_');
+    const root = original.bass.find(n => n > 0) || 110;
+    const riff = boss
+      ? [0, 0, 3, 0, 6, 5, 3, 0, 0, 0, 10, 7, 6, 3, 1, 0]
+      : [0, 0, 7, 0, 3, 0, 5, 7, 0, 0, 10, 7, 5, 3, 5, 0];
+    const bass = Array.from({ length: 64 }, (_, i) => {
+      const n = riff[i % 16] + [0, 0, 5, -2][Math.floor(i / 16)];
+      return i % 8 === 7 ? 0 : root * Math.pow(2, n / 12);
+    });
+    const lead = Array.from({ length: 64 }, (_, i) => {
+      const phrase = [12, -1, -1, 15, -1, 19, -1, -1, 17, -1, 15, -1, 12, -1, -1, -1];
+      const n = phrase[i % 16];
+      return n < 0 || Math.floor(i / 16) === 1 ? 0 : root * Math.pow(2, (n + [0, 0, 5, -2][Math.floor(i / 16)]) / 12);
+    });
+    const cfg: MusicArrangement = action
+      ? { ...original, stepMs: boss ? 115 : 145 + (original.stepMs % 25), bass, lead, timbre: 'guitar', percMode: 'driving', padRoots: [] }
+      : { ...original, lead: original.lead.map((n, i) => i % 2 === 0 ? n * 0.5 : 0) };
     this.stepIdx = 0;
 
     this.musicInterval = window.setInterval(() => {
@@ -969,7 +987,7 @@ class SoundEngineClass {
       // Melodic lead voice
       const l = cfg.lead[idx];
       if (l > 0) {
-        this.playMusicVoice(l, stepSec * 1.6, 0.11, cfg.timbre, now);
+        this.playMusicVoice(l, stepSec * 1.25, action ? 0.065 : 0.045, cfg.timbre, now);
       }
 
       // Subtle background groove
