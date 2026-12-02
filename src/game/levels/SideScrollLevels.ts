@@ -372,7 +372,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
 
   while (cursorX < bossArenaX - 240) {
     chunkIdx++;
-    const nearMiniboss = Math.abs(cursorX - minibossArenaX) < 520;
+    const nearMiniboss = Math.abs(cursorX - minibossArenaX) < 1100;
     const isWaterGap =
       !nearMiniboss &&
       chunkIdx > 1 &&
@@ -380,10 +380,10 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
       cursorX + 680 < bossArenaX - 200;
 
     if (isWaterGap) {
-      const gapW = 390 + Math.floor(rng() * 140);
+      const gapW = 350 + Math.min(90, (lvlNum - 1) * 10) + Math.floor(rng() * 70);
       const waterY = baseGroundY + 34;
       // Alternate safe water crossings with real platforming pits.
-      const dryPit = chunkIdx % 6 === 3;
+      const dryPit = chunkIdx % 6 === 3 || (lvlNum >= 6 && chunkIdx % 9 === 0);
 
       if (!dryPit) waterZones.push({
         x: cursorX,
@@ -394,7 +394,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
       });
 
       // Every odd water gap uses a collapsing bridge or a wooden bridge + upper moving/zipline path
-      if (chunkIdx % 6 === 0) {
+      if (!dryPit && chunkIdx % 6 === 0) {
         collapsingBridges.push({
           id: `col_${chunkIdx}`,
           x: cursorX + 18,
@@ -525,7 +525,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         const pW = 210 + Math.floor(rng() * 90);
         const pX = cursorX + 130 + rng() * Math.max(40, segW - pW - 220);
         const pY = segTopY - (125 + Math.floor(rng() * 35));
-        const isMovingY = chunkIdx % 5 === 0;
+        const isMovingY = chunkIdx % (lvlNum >= 5 ? 3 : 5) === 0;
 
         platforms.push({
           id: `plat_${chunkIdx}_a`,
@@ -582,7 +582,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
         }
 
         // Falling hazard (tree / boulder / stalactite)
-        if (chunkIdx % 6 === 2) {
+        if (chunkIdx % (lvlNum >= 7 ? 4 : 6) === 2) {
           fallingHazards.push({
             id: `fall_${chunkIdx}`,
             triggerX: cursorX + segW * 0.42,
@@ -632,7 +632,7 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
 
         // Land & Platform Enemies (+35–40% raccoons! 2-4 normal, occasional 5-raccoon pack!)
         const isBigPack = chunkIdx % 5 === 3;
-        const count = isBigPack ? 5 : Math.min(4, 3 + (chunkIdx % 2 === 0 || lvlNum >= 5 ? 1 : 0));
+        const count = isBigPack && lvlNum >= 4 ? 5 : Math.min(4, 2 + Math.floor((lvlNum - 1) / 4) + (chunkIdx % 2 === 0 ? 1 : 0));
         for (let e = 0; e < count; e++) {
           const onPlat = e === 1 || (isBigPack && e === 3);
           const ex = onPlat
