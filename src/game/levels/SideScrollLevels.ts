@@ -791,6 +791,21 @@ export function buildSideScrollLevel(mapDef: MapDef, _seedSalt = 1): SideScrollL
     }
   );
 
+  // Snap checkpoints to solid land, never a pit, bridge, or raised platform.
+  // Prefer a safe approach before the nominal checkpoint position.
+  for (const cp of checkpoints) {
+    const candidates = grounds.filter(g => g.kind !== 'wood_bridge' && g.w >= 180 && g.x < bossArenaX);
+    const safe = candidates.map(g => ({
+      x: Math.max(g.x + 80, Math.min(cp.x, g.x + g.w - 80)),
+      y: g.topY,
+    })).filter(p => p.x < bossArenaX - 80);
+    safe.sort((a, b) => Math.abs(a.x - cp.x) - Math.abs(b.x - cp.x));
+    if (safe.length) {
+      cp.x = safe[0].x;
+      cp.y = safe[0].y;
+    }
+  }
+
   // Final Boss Arena Ground & Arena Platforms
   grounds.push({
     x: cursorX,
