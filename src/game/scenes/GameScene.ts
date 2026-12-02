@@ -2986,7 +2986,10 @@ export class GameScene extends Phaser.Scene {
 
       if (!e.waterZone && !e.arch.flying && e.panicTimer <= 0) {
         e.aiTimer -= dt;
-        if (e.behavior === 'charge') {
+        if (e.behavior === 'patrol' && e.grounded && absDistX > 22 && absDistX < 250 && Math.abs(this.py - e.y) < 85) {
+          // Nearby patrols pursue the player instead of letting them stroll past.
+          e.vx = Math.sign(distX) * basePatrolSpd * 1.35;
+        } else if (e.behavior === 'charge') {
           if (e.chargePhase === 'none' && e.aiTimer <= 0 && absDistX < 340 && Math.abs(this.py - e.y) < 120) {
             e.chargePhase = 'windup';
             e.aiTimer = 0.42;
@@ -3007,7 +3010,8 @@ export class GameScene extends Phaser.Scene {
           } else if (e.chargePhase === 'windup' && e.aiTimer <= 0) {
             e.chargePhase = 'charging';
             e.aiTimer = 1.1;
-            e.vx = (distX >= 0 ? 1 : -1) * basePatrolSpd * 2.0;
+            // Commit to the telegraphed direction so a well-timed dodge works.
+            e.vx = e.facing * basePatrolSpd * 2.0;
             e.telegraphSpr?.destroy();
             e.telegraphSpr = undefined;
           } else if (e.chargePhase === 'charging' && e.aiTimer <= 0) {
@@ -3060,6 +3064,7 @@ export class GameScene extends Phaser.Scene {
         if (e.x <= e.patrolMinX || e.x >= e.patrolMaxX) e.vx = -e.vx;
         e.y += Math.sin(tSec * 3.5 + e.id) * 38 * dt;
       } else {
+        const enemyPrevY = e.y;
         e.vy += 1200 * dt;
         e.x += e.vx * dt;
         e.y += e.vy * dt;
@@ -3072,7 +3077,7 @@ export class GameScene extends Phaser.Scene {
           e.vx = -(Math.abs(e.vx) || basePatrolSpd);
         }
         for (const gr of this.level.grounds) {
-          if (e.x >= gr.x && e.x <= gr.x + gr.w && e.y >= gr.topY) {
+          if (e.x >= gr.x && e.x <= gr.x + gr.w && enemyPrevY <= gr.topY + 12 && e.y >= gr.topY && e.vy >= 0) {
             e.y = gr.topY;
             e.vy = 0;
             e.grounded = true;
@@ -3081,6 +3086,17 @@ export class GameScene extends Phaser.Scene {
         }
       }
 
+      if (!e.waterZone && !e.arch.flying && !e.grounded && e.vy >= 0) {
+        for (const pv of this.platformViews) {
+          const p = pv.data;
+          if (e.x >= p.x && e.x <= p.x + p.w && e.y >= p.y && e.y - e.vy * dt <= p.y + 12) {
+            e.y = p.y;
+            e.vy = 0;
+            e.grounded = true;
+            break;
+          }
+        }
+      }
       if (e.chargePhase !== 'windup') {
         e.facing = e.vx !== 0 ? (e.vx >= 0 ? 1 : -1) : e.facing;
       }
