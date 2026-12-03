@@ -576,6 +576,7 @@ export interface HudSnapshot {
   levelProgress: number;
   distanceProgress: number;
   levelBanner: string;
+  damageFeedback: { amount: number; taken: boolean } | null;
   sectionIndex: number;
   sectionName: string;
   ducklingsRescuedInRun: number;

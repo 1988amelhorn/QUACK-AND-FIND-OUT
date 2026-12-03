@@ -21,7 +21,7 @@ export function useOnlineStatus(): boolean {
   return isOnline;
 }
 
-export const OfflineIndicator: React.FC = () => {
+export const OfflineIndicator: React.FC<{ inline?: boolean }> = ({ inline }) => {
   const isOnline = useOnlineStatus();
 
   if (isOnline) return null;
@@ -30,10 +30,9 @@ export const OfflineIndicator: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="ink-box-sm pointer-events-none fixed bottom-3 left-3 z-50 flex items-center gap-2 rounded-xl bg-[#f59e0b] px-3 py-1.5 font-comic text-xs text-[#1a1109] shadow-lg"
+      className={inline ? "game-hud-notice bg-[#f59e0b] text-[#1a1109]" : "ink-box-sm pointer-events-none fixed bottom-3 left-3 z-50 rounded-xl bg-[#f59e0b] px-3 py-1.5 font-comic text-xs text-[#1a1109] shadow-lg"}
     >
-      <span className="h-2.5 w-2.5 animate-pulse rounded-full border border-[#1a1109] bg-white" />
-      OFFLINE MODE — PLAYING FROM CACHED DATA
+      {inline ? "Offline" : "OFFLINE MODE — PLAYING FROM CACHED DATA"}
     </div>
   );
 };

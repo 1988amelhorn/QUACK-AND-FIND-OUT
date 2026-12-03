@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Phaser from 'phaser';
 import { BossGalleryModal } from './components/BossGalleryModal';
-import { BossIntroOverlay } from './components/BossIntroOverlay';
 import { ComicLoadingScreen } from './components/ComicLoadingScreen';
 import { EndScreenModal } from './components/EndScreenModal';
 import { GameHUD } from './components/GameHUD';
@@ -17,6 +16,7 @@ import { TouchTutorialOverlay } from './components/TouchTutorialOverlay';
 import { UpgradeModal } from './components/UpgradeModal';
 import { WorldMapModal } from './components/WorldMapModal';
 import { ACHIEVEMENTS } from './game/data/achievements';
+import { BOSSES } from './game/data/enemies';
 import { CAMPAIGN_MAPS, CLASSIC_MAPS } from './game/data/maps';
 import { STORY_SCENES } from './game/data/storyAndQuips';
 import { SoundEngine } from './game/audio/SoundEngine';
@@ -26,6 +26,18 @@ import { BootScene } from './game/scenes/BootScene';
 import { GameScene } from './game/scenes/GameScene';
 import { MenuCabinScene } from './game/scenes/MenuCabinScene';
 import { DifficultyId, GameModeId, HudSnapshot, StorySceneDef, UpgradeDef } from './game/types';
+
+function useTimedNotice<T>(duration: number) {
+  const [notice, setNotice] = useState<T | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const show = useCallback((next: T | null) => {
+    window.clearTimeout(timer.current);
+    setNotice(next);
+    if (next !== null) timer.current = window.setTimeout(() => setNotice(null), duration);
+  }, [duration]);
+  return [notice, show] as const;
+}
 
 export default function App() {
   const phaserContainerRef = useRef<HTMLDivElement>(null);
@@ -48,16 +60,20 @@ export default function App() {
   const [hqInitialTab, setHqInitialTab] = useState<HqTab>('sanctuary');
 
   const [hud, setHud] = useState<HudSnapshot | null>(null);
-  const [showMinimapFull, setShowMinimapFull] = useState(false);
   const [upgradeChoices, setUpgradeChoices] = useState<UpgradeDef[] | null>(null);
-  const [bossIntro, setBossIntro] = useState<{ bossId: string; onDone: () => void } | null>(null);
   const [storyScene, setStoryScene] = useState<{ scene: StorySceneDef; after: () => void } | null>(null);
   const [runResult, setRunResult] = useState<RunResult | null>(null);
 
-  const [eventBanner, setEventBanner] = useState<{ title: string; subtitle: string } | null>(null);
-  const [achievementToast, setAchievementToast] = useState<string | null>(null);
-  const [upgradeToast, setUpgradeToast] = useState<{ name: string; reason: string } | null>(null);
-  const upgradeToastTimerRef = useRef<number | null>(null);
+  const [eventBanner, setEventBanner] = useTimedNotice<{ title: string; subtitle: string }>(4200);
+  const [achievementToast, setAchievementToast] = useTimedNotice<string>(3500);
+  const [upgradeToast, setUpgradeToast] = useTimedNotice<{ name: string; reason: string }>(3200);
+  const [bossIntro, setBossIntro] = useTimedNotice<string>(4200);
+  const clearNotices = useCallback(() => {
+    setEventBanner(null);
+    setAchievementToast(null);
+    setUpgradeToast(null);
+    setBossIntro(null);
+  }, [setEventBanner, setAchievementToast, setUpgradeToast, setBossIntro]);
   const [showTutorial, setShowTutorial] = useState(false);
   const [isCompactViewport, setIsCompactViewport] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 960 || window.innerHeight < 620 : false
@@ -82,14 +98,13 @@ export default function App() {
 
   useEffect(() => {
     if (!inGame) return;
-    if (!activeOverlay && !upgradeChoices && !bossIntro && !storyScene && !showTutorial && !runResult) {
-      GameBridge.setPausedInPhaser(false);
-    }
-  }, [inGame, activeOverlay, upgradeChoices, bossIntro, storyScene, showTutorial, runResult]);
+    GameBridge.setPausedInPhaser(Boolean(activeOverlay || upgradeChoices || storyScene || showTutorial || runResult));
+  }, [inGame, activeOverlay, upgradeChoices, storyScene, showTutorial, runResult]);
 
   const launchRunDirect = useCallback((cfg: RunStartConfig) => {
     const game = phaserGameRef.current;
     if (!game) return;
+    clearNotices();
     setLastRunCfg(cfg);
     setRunResult(null);
     setUpgradeChoices(null);
@@ -112,7 +127,7 @@ export default function App() {
         setShowTutorial(true);
       }, 120);
     }
-  }, []);
+  }, [clearNotices]);
 
   const launchRunWithStory = useCallback(
     (cfg: RunStartConfig) => {
@@ -145,13 +160,13 @@ export default function App() {
     setHud(null);
     setRunResult(null);
     setUpgradeChoices(null);
-    setBossIntro(null);
+    clearNotices();
     setActiveOverlay(null);
     if (game.scene.isActive('GameScene')) {
       game.scene.stop('GameScene');
     }
     game.scene.start('MenuCabinScene');
-  }, []);
+  }, [clearNotices]);
 
   useEffect(() => {
     GameBridge.onBootProgress = (pct) => setBootProgress(pct);
@@ -195,32 +210,22 @@ export default function App() {
 
     GameBridge.onHudUpdate = (snapshot) => setHud(snapshot);
     GameBridge.onShowUpgrades = (choices) => setUpgradeChoices(choices);
-    GameBridge.onUpgradeToast = (upg, reason) => {
-      setUpgradeToast({ name: upg.name, reason });
-      if (upgradeToastTimerRef.current) window.clearTimeout(upgradeToastTimerRef.current);
-      upgradeToastTimerRef.current = window.setTimeout(() => {
-        setUpgradeToast(null);
-        upgradeToastTimerRef.current = null;
-      }, 3200);
-    };
-    GameBridge.onBossIntro = (bossId, onDone) => setBossIntro({ bossId, onDone });
+    GameBridge.onUpgradeToast = (upg, reason) => setUpgradeToast({ name: upg.name, reason });
+    GameBridge.onBossIntro = setBossIntro;
     GameBridge.onPauseRequested = () => {
       setActiveOverlay((prev) => (prev === 'pause' ? null : 'pause'));
     };
-    GameBridge.onOpenMapOverlay = () => setShowMinimapFull((v) => !v);
     GameBridge.onOpenCasino = () => setActiveOverlay('casino');
     GameBridge.onOpenMerchant = () => setActiveOverlay('merchant');
 
     GameBridge.onEventBanner = (title, subtitle) => {
       setEventBanner({ title, subtitle });
-      window.setTimeout(() => setEventBanner(null), 4200);
     };
 
     GameBridge.onAchievementToast = (id) => {
       const def = ACHIEVEMENTS.find((a) => a.id === id);
       if (def) {
         setAchievementToast(`Achievement Unlocked: ${def.name}`);
-        window.setTimeout(() => setAchievementToast(null), 3500);
       }
     };
 
@@ -247,12 +252,12 @@ export default function App() {
       }
       setRunResult(res);
     };
-  }, [launchRunWithStory]);
+  }, [launchRunWithStory, setAchievementToast, setBossIntro, setEventBanner, setUpgradeToast]);
 
   // Auto-pause on tab switch / app backgrounding
   useEffect(() => {
     const autoPause = () => {
-      if (inGame && !runResult && !upgradeChoices && !bossIntro && !storyScene && !showTutorial) {
+      if (inGame && !runResult && !upgradeChoices && !storyScene && !showTutorial) {
         GameBridge.setPausedInPhaser(true);
         setActiveOverlay((prev) => prev || 'pause');
       }
@@ -267,7 +272,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('blur', autoPause);
     };
-  }, [inGame, runResult, upgradeChoices, bossIntro, storyScene, showTutorial]);
+  }, [inGame, runResult, upgradeChoices, storyScene, showTutorial]);
 
   // Mount Phaser once
   useEffect(() => {
@@ -338,7 +343,8 @@ export default function App() {
     ? progression.find((m, i) => i > 0 && progression[i - 1].id === runResult.mapId)
     : undefined;
 
-  const activeGameplay = inGame && !activeOverlay && !runResult && !upgradeChoices && !bossIntro && !storyScene && !showTutorial;
+  const approachingBoss = bossIntro ? BOSSES[bossIntro] : undefined;
+  const activeGameplay = inGame && !activeOverlay && !runResult && !upgradeChoices && !storyScene && !showTutorial;
 
   return (
     <div
@@ -374,8 +380,31 @@ export default function App() {
       {inGame && hud && !runResult && (
         <GameHUD
           hud={hud}
-          showMinimapFull={showMinimapFull}
-          onToggleMinimapFull={() => setShowMinimapFull((v) => !v)}
+          interactive={activeGameplay}
+          notices={
+            <div aria-live="polite" className="flex max-w-full flex-col items-end gap-1">
+              {approachingBoss && (
+                <div className="game-hud-notice bg-[#fee2e2] text-[#7f1d1d]">
+                  <strong>Boss · {approachingBoss.name}</strong>
+                  {approachingBoss.weaknessTip && <div>{approachingBoss.weaknessTip}</div>}
+                </div>
+              )}
+              {eventBanner && (
+                <div className="game-hud-notice bg-[#facc15] text-[#1a1109]">
+                  <strong>{eventBanner.title}</strong>
+                  <div>{eventBanner.subtitle}</div>
+                </div>
+              )}
+              {upgradeToast && (
+                <div className="game-hud-notice bg-[#dcfce7] text-[#14532d]">
+                  <strong>Auto upgrade · {upgradeToast.name}</strong>
+                  <div className="hidden md:block">{upgradeToast.reason}</div>
+                </div>
+              )}
+              {achievementToast && <div className="game-hud-notice bg-[#bbf7d0] text-[#14532d]">{achievementToast}</div>}
+              <OfflineIndicator inline />
+            </div>
+          }
           onOpenPause={() => {
             GameBridge.setPausedInPhaser(true);
             setActiveOverlay('pause');
@@ -383,42 +412,7 @@ export default function App() {
         />
       )}
 
-      {/* Chaos Random Event Comic Banner */}
-      {eventBanner && (
-        <div className="pointer-events-none fixed left-1/2 top-24 z-40 -translate-x-1/2">
-          <div className="ink-box animate-comic-pop -rotate-1 rounded-xl bg-[#facc15] px-6 py-2.5 text-center text-[#1a1109]">
-            <div className="font-comic text-2xl text-[#dc2626]">{eventBanner.title}</div>
-            <div className="text-xs font-bold">{eventBanner.subtitle}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Non-blocking Auto-Pick Upgrade Toast */}
-      {upgradeToast && inGame && (
-        <div className="pointer-events-none fixed left-1/2 top-20 z-40 -translate-x-1/2 px-3">
-          <div className="ink-box-sm animate-comic-pop flex items-center gap-2 rounded-xl bg-[#dcfce7] px-4 py-2 text-[#14532d] shadow-xl">
-            <span className="rounded bg-[#22c55e] px-1.5 py-0.5 font-comic text-[10px] text-[#1a1109]">
-              AUTO UPGRADE
-            </span>
-            <span className="font-comic text-sm sm:text-base">{upgradeToast.name}</span>
-            <span className="hidden sm:inline font-body text-xs font-bold text-[#166534]">
-              — {upgradeToast.reason}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* Achievement Unlocked Toast */}
-      {achievementToast && (
-        <div className="pointer-events-none fixed bottom-6 right-6 z-50">
-          <div className="ink-box animate-comic-pop rounded-xl bg-[#22c55e] px-5 py-3 font-comic text-lg text-[#1a1109]">
-            {achievementToast}
-          </div>
-        </div>
-      )}
-
-      {/* Offline Status Pill */}
-      <OfflineIndicator />
+      {(!inGame || runResult) && <OfflineIndicator />}
 
       {/* Modals */}
       {activeOverlay === 'world_map' && (
@@ -511,17 +505,6 @@ export default function App() {
           onSelect={(upg) => {
             setUpgradeChoices(null);
             GameBridge.applyUpgradeInPhaser(upg);
-          }}
-        />
-      )}
-
-      {bossIntro && (
-        <BossIntroOverlay
-          bossId={bossIntro.bossId}
-          onContinue={() => {
-            const cb = bossIntro.onDone;
-            setBossIntro(null);
-            cb();
           }}
         />
       )}

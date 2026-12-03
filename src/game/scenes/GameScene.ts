@@ -432,6 +432,8 @@ export class GameScene extends Phaser.Scene {
   private levelBannerTimer = 0;
   private quipText: string | null = null;
   private quipTimer = 0;
+  private damageFeedback: HudSnapshot['damageFeedback'] = null;
+  private damageFeedbackTimer = 0;
   private currentSectionIdx = 1;
   private hudEmitTimer = 0;
   private playerAnimTimer = 0;
@@ -520,6 +522,8 @@ export class GameScene extends Phaser.Scene {
     this.mainBossTriggered = false;
     this.bossRushIdx = 0;
     this.pendingSpawnIdx = 0;
+    this.damageFeedback = null;
+    this.damageFeedbackTimer = 0;
     this.runEnded = false;
     this.paused = false;
     this.activeZipline = null;
@@ -1119,6 +1123,7 @@ export class GameScene extends Phaser.Scene {
       if (!this.runEnded) GameBridge.onPauseRequested();
     });
     kb.on('keydown-TAB', (e: KeyboardEvent) => {
+      if (this.paused || this.runEnded) return;
       e.preventDefault();
       GameBridge.cycleWeaponInPhaser();
     });
@@ -1464,19 +1469,10 @@ export class GameScene extends Phaser.Scene {
     this.quipTimer = 2.1;
   }
 
-  private spawnPopupText(x: number, y: number, text: string, color = '#fef08a'): void {
+  private showDamageFeedback(amount: number, taken = false): void {
     if (!SaveManager.get().settings.floatingDamage) return;
-    const t = this.add
-      .text(x, y, text, {
-        fontFamily: '"Bangers", Impact, sans-serif',
-        fontSize: '20px',
-        color,
-        stroke: '#140d07',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(68);
-    this.tweens.add({ targets: t, y: y - 34, alpha: 0, duration: 550, onComplete: () => t.destroy() });
+    this.damageFeedback = { amount: Math.round(amount), taken };
+    this.damageFeedbackTimer = 0.75;
   }
 
   private spawnPickup(kind: PickupEnt['kind'], x: number, y: number, value: number): void {
@@ -1689,7 +1685,7 @@ export class GameScene extends Phaser.Scene {
     this.maxDamageHit = Math.max(this.maxDamageHit, dmg);
     e.flashTimer = 0.09;
     e.spr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    this.spawnPopupText(e.x, e.y - 28, `${dmg}`, isStompOrSpecial ? '#facc15' : '#ffffff');
+    this.showDamageFeedback(dmg);
 
     if (e.hp <= 0) {
       this.kills += 1;
@@ -1783,14 +1779,9 @@ export class GameScene extends Phaser.Scene {
 
     if (!isMiniboss && !SaveManager.hasSeenBossIntro(def.id)) {
       SaveManager.markBossIntroSeen(def.id);
-      this.paused = true;
-      GameBridge.onBossIntro(def.id, () => {
-        this.paused = false;
-        startFight();
-      });
-    } else {
-      startFight();
+      GameBridge.onBossIntro(def.id);
     }
+    startFight();
   }
 
   private damageBoss(rawDmg: number): void {
@@ -1805,7 +1796,7 @@ export class GameScene extends Phaser.Scene {
       b.flashTimer = 0.09;
       b.fallbackSpr.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     }
-    this.spawnPopupText(b.x, b.y - 120, `${dmg}`, '#facc15');
+    this.showDamageFeedback(dmg);
 
     // Phase escalation
     const hpRatio = Math.max(0, b.hp / b.maxHp);
@@ -1881,7 +1872,7 @@ export class GameScene extends Phaser.Scene {
     SoundEngine.playHurt();
     const shake = SaveManager.get().settings.screenShake;
     if (shake > 0) this.cameras.main.shake(120, 0.008 * shake);
-    this.spawnPopupText(this.px, this.py - 56, `-${dmg}`, '#ef4444');
+    this.showDamageFeedback(dmg, true);
 
     if (this.hp <= 0) {
       this.lives -= 1;
@@ -2041,6 +2032,7 @@ export class GameScene extends Phaser.Scene {
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.hurtAnimTimer > 0) this.hurtAnimTimer -= dt;
     if (this.dropThroughTimer > 0) this.dropThroughTimer -= dt;
+    if (this.damageFeedbackTimer > 0) this.damageFeedbackTimer -= dt;
     if (this.levelBannerTimer > 0) this.levelBannerTimer -= dt;
     if (this.quipTimer > 0) {
       this.quipTimer -= dt;
@@ -2449,7 +2441,7 @@ export class GameScene extends Phaser.Scene {
               } else {
                 this.spawnPickup('coin', cv.data.x, cv.data.y - 24, cv.data.kind === 'sign' ? 4 : 5);
                 if (cv.data.kind === 'sign') {
-                  this.spawnPopupText(cv.data.x, cv.data.y - 44, `${cv.data.signText || 'SIGN'} SMASHED!`, '#fef08a');
+                  this.showBanner(`${cv.data.signText || 'SIGN'} SMASHED!`);
                 }
               }
             }
@@ -2620,7 +2612,7 @@ export class GameScene extends Phaser.Scene {
       swv.rect.destroy();
       swv.crack.destroy();
       SoundEngine.playExplosion(false);
-      this.spawnPopupText(swv.data.x, swv.data.y + 40, 'SECRET OPEN!', '#facc15');
+      this.showBanner('SECRET OPEN!');
     }
   }
 
@@ -2671,7 +2663,7 @@ export class GameScene extends Phaser.Scene {
         this.goldenEggsRun += ev.data.value;
         this.score += 250 * ev.data.value;
         SoundEngine.playGoldenEgg();
-        this.spawnPopupText(ev.data.x, ev.data.y, `+${ev.data.value} EGG!`, '#facc15');
+        this.showBanner(`+${ev.data.value} EGG!`);
       }
     });
 
@@ -2888,7 +2880,7 @@ export class GameScene extends Phaser.Scene {
               SoundEngine.playPickup();
               this.spawnPickup('coin', cv.data.x, cv.data.y - 24, 4);
               this.spawnPickup('bread', cv.data.x + 12, cv.data.y - 24, 3);
-              this.spawnPopupText(cv.data.x, cv.data.y - 44, `${cv.data.signText || 'SIGN'} SMASHED!`, '#fef08a');
+              this.showBanner(`${cv.data.signText || 'SIGN'} SMASHED!`);
             } else {
               SoundEngine.playPickup();
               this.spawnPickup('coin', cv.data.x, cv.data.y - 24, 5);
@@ -2973,7 +2965,7 @@ export class GameScene extends Phaser.Scene {
     this.score += 350;
     SoundEngine.playSqueak();
     this.spawnFollowerDuckling();
-    this.spawnPopupText(cgv.data.x, cgv.data.y - 36, 'DUCKLING RESCUED!', '#fde047');
+    this.showBanner('DUCKLING RESCUED!');
   }
 
   private updateEnemies(dt: number, tSec: number): void {
@@ -3189,7 +3181,6 @@ export class GameScene extends Phaser.Scene {
             : Math.max(e.maxHp + 8, 65 + this.stompCombo * 14) * this.dmgMult;
           SoundEngine.playStomp();
           this.damageEnemy(e, stompDmg, true);
-          this.spawnPopupText(e.x, e.y - 48, `STOMP x${this.stompCombo}!`, '#facc15');
         } else {
           this.hurtPlayer(e.arch.damage, this.px >= e.x ? 1 : -1);
         }
@@ -3556,6 +3547,7 @@ export class GameScene extends Phaser.Scene {
       levelProgress: progress,
       distanceProgress: progress,
       levelBanner: this.levelBannerTimer > 0 ? this.levelBanner : '',
+      damageFeedback: this.damageFeedbackTimer > 0 ? this.damageFeedback : null,
       sectionIndex: this.currentSectionIdx,
       sectionName: this.mapDef.sectionNames?.[this.currentSectionIdx - 1] || this.mapDef.subtitle,
       ducklingsRescuedInRun: this.ducklingsRescued,

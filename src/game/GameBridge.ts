@@ -71,9 +71,8 @@ class GameBridgeClass {
   public onHudUpdate: (hud: HudSnapshot) => void = () => {};
   public onShowUpgrades: (choices: UpgradeDef[]) => void = () => {};
   public onUpgradeToast: (upg: UpgradeDef, reason: string) => void = () => {};
-  public onBossIntro: (bossId: string, onDone: () => void) => void = (_b, d) => d();
+  public onBossIntro: (bossId: string) => void = () => {};
   public onPauseRequested: () => void = () => {};
-  public onOpenMapOverlay: () => void = () => {};
   public onOpenCasino: () => void = () => {};
   public onOpenMerchant: () => void = () => {};
   public onRunEnded: (result: RunResult) => void = () => {};

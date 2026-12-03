@@ -36,6 +36,41 @@
   padding-right: env(safe-area-inset-right, 0px);
 }
 
+.game-hud {
+  --hud-gap: clamp(6px, 1vw, 14px);
+  padding: calc(env(safe-area-inset-top, 0px) + var(--hud-gap))
+    calc(env(safe-area-inset-right, 0px) + var(--hud-gap))
+    calc(env(safe-area-inset-bottom, 0px) + var(--hud-gap))
+    calc(env(safe-area-inset-left, 0px) + var(--hud-gap));
+}
+
+.game-hud-corner {
+  min-width: 0;
+  max-width: min(46%, 20rem);
+}
+
+.game-hud-notice {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ink);
+  border-radius: 0.5rem;
+  padding: 0.15rem 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+@media (max-height: 480px) and (min-width: 520px) {
+  .game-hud-corner {
+    max-width: min(34%, 20rem);
+  }
+
+  .game-hud-action-buttons {
+    flex-direction: row;
+    align-items: end;
+  }
+}
+
 .gameplay-touch-lock {
   touch-action: none;
   overscroll-behavior: none;

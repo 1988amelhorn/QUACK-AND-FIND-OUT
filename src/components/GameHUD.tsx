@@ -24,8 +24,8 @@ import { CartoonPortrait } from './CartoonPortraits';
 
 interface Props {
   hud: HudSnapshot;
-  showMinimapFull: boolean;
-  onToggleMinimapFull: () => void;
+  notices: React.ReactNode;
+  interactive: boolean;
   onOpenPause: () => void;
 }
 
@@ -49,7 +49,7 @@ function renderWeaponGlyph(slot: HudSlotWeapon) {
   );
 }
 
-export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
+export const GameHUD: React.FC<Props> = ({ hud, notices, interactive, onOpenPause }) => {
   const settings = SaveManager.get().settings;
   const [muted, setMuted] = useState(settings.musicVolume === 0 && settings.sfxVolume === 0);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -88,6 +88,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
     document.addEventListener('visibilitychange', onVisibility);
     const syncFs = () => { releaseControls(); setIsFullscreen(Boolean(document.fullscreenElement)); };
     syncDevice();
+    if (!interactive) releaseControls();
     window.addEventListener('resize', syncDevice);
     document.addEventListener('fullscreenchange', syncFs);
     return () => {
@@ -97,7 +98,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
       document.removeEventListener('fullscreenchange', syncFs);
       GameBridge.resetMobileInput();
     };
-  }, []);
+  }, [interactive, settings.mobileControls]);
 
   const toggleMute = () => {
     const s = SaveManager.get().settings;
@@ -157,14 +158,55 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
     setRightHeld(down);
   };
 
+  const weaponControls = (
+    <div className="pointer-events-auto flex flex-wrap items-center gap-1">
+      <button
+        onClick={() => GameBridge.triggerReloadInPhaser()}
+        className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#1c140e]/90 px-2 py-0.5 text-white shadow active:scale-95"
+        title="Reload (R)"
+      >
+        <span className="inline-flex gap-0.5">
+          {[0, 1, 2].map((b) => (
+            <span
+              key={b}
+              className="inline-block h-3 w-1.5 rounded-t-sm border border-[#140d07] bg-[#facc15]"
+            />
+          ))}
+        </span>
+        <span className="font-num text-xs sm:text-sm font-black tabular-nums">
+          {hud.reloading
+            ? `RLD ${Math.round(hud.reloadProgress * 100)}%`
+            : `${hud.ammo} / ${hud.reserveAmmo}`}
+        </span>
+        <RotateCw className="h-3 w-3 text-[#facc15]" />
+      </button>
+
+      <button
+        onClick={() => GameBridge.cycleWeaponInPhaser()}
+        className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#291a0d]/90 px-2 py-0.5 text-[#fef3c7] shadow active:scale-95 hover:border-[#facc15]"
+        title="Tap to Switch Weapon (1-5 / Tab)"
+      >
+        {renderWeaponGlyph(activeSlot)}
+        <div className="flex flex-col items-start leading-none">
+          <span className="max-w-[min(90px,18vw)] truncate font-comic text-[10px] sm:text-xs text-[#fef08a]">
+            {hud.weaponName}
+          </span>
+          <span className="font-num text-[9px] font-bold text-[#fde68a]/85">
+            {hud.activeWeaponIdx + 1}/{Math.max(1, hud.unlockedWeapons.length)} SWAP
+          </span>
+        </div>
+        {hud.weaponEvolved && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />}
+      </button>
+    </div>
+  );
+
   return (
-    <div className="safe-area-pad pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2 sm:p-3.5 select-none">
+    <div inert={!interactive} className="game-hud pointer-events-none fixed inset-0 z-20 flex flex-col justify-between select-none">
       {/* TOP BAR */}
       <div className="flex items-start justify-between gap-2" style={{ opacity: hudOpacity }}>
         {/* TOP-LEFT: Duck Portrait + Hearts + Green Health Bar + Ammo + Compact Weapon Switcher */}
         <div
-          className="pointer-events-auto flex items-start gap-2"
-          style={{ transform: `scale(${hudScale})`, transformOrigin: 'top left' }}
+          className="game-hud-corner flex items-start gap-1.5" style={{ zoom: hudScale }}
         >
           <div className="relative shrink-0 rounded-full border-3 border-[#140d07] bg-[#1e293b] p-0.5 shadow-md">
             <CartoonPortrait kind="quack_norris" size={compactScreen ? 32 : 56} />
@@ -173,7 +215,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
             </span>
           </div>
 
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-col items-start gap-1">
             {/* Hearts + Shield + Ducklings + Stomp Combo */}
             <div className="flex flex-wrap items-center gap-1">
               {Array.from({ length: hud.maxLives }).map((_, i) => (
@@ -202,60 +244,21 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
             </div>
 
             {/* Vivid Lime Health Bar */}
-            <div className="h-3.5 sm:h-4 w-24 sm:w-44 overflow-hidden rounded-full border-2 border-[#140d07] bg-[#291a0d] shadow-inner">
+            <div className="h-3.5 sm:h-4 w-24 sm:w-36 max-w-full overflow-hidden rounded-full border-2 border-[#140d07] bg-[#291a0d] shadow-inner">
               <div
                 className="h-full bg-gradient-to-r from-[#65a30d] via-[#84cc16] to-[#bef264] transition-all duration-100"
                 style={{ width: `${hpPct}%` }}
               />
             </div>
 
-            {!isTouchDevice && (            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  GameBridge.triggerReloadInPhaser();
-                }}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#1c140e]/90 px-2 py-0.5 text-white shadow active:scale-95"
-                title="Reload (R)"
-              >
-                <span className="inline-flex gap-0.5">
-                  {[0, 1, 2].map((b) => (
-                    <span
-                      key={b}
-                      className="inline-block h-3 w-1.5 rounded-t-sm border border-[#140d07] bg-[#facc15]"
-                    />
-                  ))}
-                </span>
-                <span className="font-num text-xs sm:text-sm font-black tabular-nums">
-                  {hud.reloading
-                    ? `RLD ${Math.round(hud.reloadProgress * 100)}%`
-                    : `${hud.ammo} / ${hud.reserveAmmo}`}
-                </span>
-                <RotateCw className="h-3 w-3 text-[#facc15]" />
-              </button>
+            {hud.damageFeedback && (
+              <div className={`game-hud-notice ${hud.damageFeedback.taken ? 'bg-[#fee2e2] text-[#7f1d1d]' : 'bg-[#fef08a] text-[#140d07]'}`}>
+                {hud.damageFeedback.taken ? `HP −${hud.damageFeedback.amount}` : `Hit ${hud.damageFeedback.amount}`}
+              </div>
+            )}
 
-              <button
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  GameBridge.cycleWeaponInPhaser();
-                }}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#291a0d]/90 px-2 py-0.5 text-[#fef3c7] shadow active:scale-95 hover:border-[#facc15]"
-                title="Tap to Switch Weapon (1-5 / Tab)"
-              >
-                {renderWeaponGlyph(activeSlot)}
-                <div className="flex flex-col items-start leading-none">
-                  <span className="max-w-[90px] truncate font-comic text-[10px] sm:text-xs text-[#fef08a]">
-                    {hud.weaponName}
-                  </span>
-                  <span className="font-num text-[9px] font-bold text-[#fde68a]/85">
-                    {hud.activeWeaponIdx + 1}/{Math.max(1, hud.unlockedWeapons.length)} SWAP
-                  </span>
-                </div>
-                {hud.weaponEvolved && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />}
-              </button>
-            </div>
+            {!isTouchDevice && weaponControls}
 
-)}
             {/* Active Power-Up Timers */}
             {hud.activePowerUps.length > 0 && !settings.minimalHud && (
               <div className="flex flex-wrap items-center gap-1 pt-0.5">
@@ -273,16 +276,57 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
           </div>
         </div>
 
-        {/* TOP-CENTER: Nailed Wooden Level Sign OR Compact Top-Center Boss Health Bar */}
-        <div
-          className="hidden sm:flex flex-col items-center gap-1"
-          style={{ transform: `scale(${hudScale})`, transformOrigin: 'top center' }}
-        >
-          {!hud.boss && (
-            <div className="wood-bg ink-box rounded-lg px-4 py-1 text-center text-[#fef3c7]">
-              <div className="font-comic text-sm lg:text-base tracking-wide leading-tight whitespace-nowrap">
-                {hud.levelBanner}
+        <div className="game-hud-corner flex flex-col items-end gap-1 text-right" style={{ zoom: hudScale }}>
+          <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1">
+            <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#140d07] bg-[#1c140e]/85 px-1.5 sm:px-2.5 py-1 text-white shadow">
+              <img
+                src="/assets/terrain/golden_egg.png"
+                alt="Golden Egg"
+                className="h-5 w-4 object-contain drop-shadow"
+              />
+              <span className="font-comic text-sm sm:text-xl tabular-nums text-[#fef08a]">
+                x {hud.goldenEggs}
+              </span>
+            </div>
+
+            {!settings.minimalHud && (
+              <div className="hidden sm:flex rounded-xl border-2 border-[#140d07] bg-[#1c140e]/80 px-2.5 py-1 font-num text-xs font-bold tabular-nums text-[#fef3c7]">
+                {Math.floor(hud.elapsedSec / 60)}:{String(hud.elapsedSec % 60).padStart(2, '0')}
               </div>
+            )}
+
+            <button
+              onClick={toggleMute}
+              className="ink-btn flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#f5e6c4] text-[#140d07]"
+              aria-label="Toggle Sound"
+            >
+              {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+            </button>
+
+            <button
+              onClick={toggleFullscreen}
+              className="ink-btn flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#7dd3fc] text-[#140d07]"
+              aria-label="Toggle Fullscreen Landscape"
+              title="Fullscreen Landscape"
+            >
+              {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+            </button>
+
+            <button
+              onClick={onOpenPause}
+              className="ink-btn flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#e5e7eb] text-[#140d07]"
+              aria-label="Settings and Pause"
+            >
+              {compactScreen ? <Pause className="h-4 w-4" /> : <Settings className="h-4 w-4" />}
+            </button>
+          </div>
+          {!hud.boss && (
+            <div className="wood-bg ink-box rounded-lg px-2 py-0.5 text-right text-[#fef3c7] min-w-0 max-w-full">
+              {hud.levelBanner && (
+                <div className="font-comic text-[11px] lg:text-sm tracking-wide leading-tight wrap-break-word">
+                  {hud.levelBanner}
+                </div>
+              )}
               {hud.sectionName && !settings.minimalHud && (
                 <div className="font-num text-[10px] font-bold text-[#fde68a]/90 tracking-wider uppercase">
                   {hud.sectionName}
@@ -298,7 +342,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
           )}
 
           {hud.boss && (
-            <div className="paper-bg ink-box-sm animate-comic-pop flex w-[178px] md:w-[235px] items-center gap-1.5 md:gap-2 rounded-lg px-2 py-0.5 md:px-2.5 md:py-1 text-left text-[#140d07]">
+            <div className="paper-bg ink-box-sm animate-comic-pop flex w-full max-w-56 items-center gap-1.5 md:gap-2 rounded-lg px-2 py-0.5 md:px-2.5 md:py-1 text-left text-[#140d07]">
               <CartoonPortrait kind={hud.boss.style || 'the_legend'} size={24} className="shrink-0" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-1">
@@ -319,162 +363,29 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
             </div>
           )}
 
+          {hud.boss && hud.levelBanner && (
+            <div className="game-hud-notice bg-[#fef3c7] text-[#140d07]">{hud.levelBanner}</div>
+          )}
+
           {hud.activeEventTitle && !settings.minimalHud && (
-            <div className="ink-box-sm rounded-lg bg-[#facc15] px-2.5 py-0.5 font-comic text-xs text-[#140d07]">
+            <div className="game-hud-notice bg-[#facc15] text-[#140d07]">
               {hud.activeEventTitle} ({hud.activeEventTimer}s)
             </div>
           )}
 
           {hud.quipText && !settings.minimalHud && !hud.boss && (
-            <div className="ink-box-sm animate-comic-pop rounded-xl bg-white px-3 py-0.5 font-comic text-xs text-[#140d07]">
+            <div className="game-hud-notice bg-white text-[#140d07]">
               "{hud.quipText}"
             </div>
           )}
-        </div>
-
-        {/* TOP-RIGHT: Illustrated Golden Egg x N + Timer + Audio/Fullscreen/Pause */}
-        <div
-          className="pointer-events-auto flex items-center gap-1.5 sm:gap-2"
-          style={{ transform: `scale(${hudScale})`, transformOrigin: 'top right' }}
-        >
-          <div className="flex items-center gap-1.5 rounded-xl border-2 border-[#140d07] bg-[#1c140e]/85 px-2.5 py-1 text-white shadow">
-            <img
-              src="/assets/terrain/golden_egg.png"
-              alt="Golden Egg"
-              className="h-5 w-4 object-contain drop-shadow"
-            />
-            <span className="font-comic text-base sm:text-xl tabular-nums text-[#fef08a]">
-              x {hud.goldenEggs}
-            </span>
-          </div>
-
-          {!settings.minimalHud && (
-            <div className="hidden sm:flex rounded-xl border-2 border-[#140d07] bg-[#1c140e]/80 px-2.5 py-1 font-num text-xs font-bold tabular-nums text-[#fef3c7]">
-              {Math.floor(hud.elapsedSec / 60)}:{String(hud.elapsedSec % 60).padStart(2, '0')}
-            </div>
-          )}
-
-          <button
-            onClick={toggleMute}
-            className="ink-btn flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#f5e6c4] text-[#140d07]"
-            aria-label="Toggle Sound"
-          >
-            {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </button>
-
-          <button
-            onClick={toggleFullscreen}
-            className="ink-btn flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#7dd3fc] text-[#140d07]"
-            aria-label="Toggle Fullscreen Landscape"
-            title="Fullscreen Landscape"
-          >
-            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          </button>
-
-          <button
-            onClick={onOpenPause}
-            className="ink-btn flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl bg-[#e5e7eb] text-[#140d07]"
-            aria-label="Settings and Pause"
-          >
-            {compactScreen ? <Pause className="h-4 w-4" /> : <Settings className="h-4 w-4" />}
-          </button>
+          {notices}
         </div>
       </div>
 
-      {/* MOBILE COMPACT TOP-CENTER SECTION & BOSS BAR (above arena platforms, clear of top corner HUDs) */}
-      <div
-        className="absolute top-[48px] left-1/2 -translate-x-1/2 flex flex-col items-center gap-0.5 sm:hidden"
-        style={{ opacity: hudOpacity }}
-      >
-        {!hud.boss && hud.sectionName && !settings.minimalHud && (
-          <div className="rounded-md border border-[#140d07] bg-[#1c140e]/70 px-2 py-0.5 font-comic text-[10px] text-[#fef3c7] whitespace-nowrap">
-            {hud.sectionName} · {Math.round(hud.distanceProgress * 100)}%
-          </div>
-        )}
-        {hud.boss && (
-          <div className="paper-bg ink-box-sm flex w-[188px] items-center gap-1.5 rounded-lg px-2 py-0.5 text-left text-[#140d07]">
-            <CartoonPortrait kind={hud.boss.style || 'the_legend'} size={24} className="shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-comic text-[11px] leading-tight text-[#dc2626]">{hud.boss.name}</div>
-              <div className="mt-0.5 h-2 w-full overflow-hidden rounded border border-[#140d07] bg-[#291a0d]">
-                <div
-                  className="h-full bg-gradient-to-r from-[#dc2626] via-[#f97316] to-[#facc15] transition-all duration-100"
-                  style={{ width: `${Math.max(0, (hud.boss.hp / hud.boss.maxHp) * 100)}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* INTERACT PROMPT (Rescue Duckling) */}
-      {hud.nearbyPrompt && (
-        <div className="pointer-events-auto mx-auto">
-          <button
-            onClick={() => GameBridge.triggerInteractInPhaser()}
-            className="ink-btn min-h-[44px] rounded-xl bg-[#facc15] px-4 py-2 font-comic text-base sm:text-xl text-[#140d07]"
-          >
-            {hud.nearbyPrompt}
-          </button>
-        </div>
-      )}
-
-      {isTouchDevice && (
-        <div className="absolute bottom-[92px] right-2 flex max-w-[45vw] justify-end" style={{ opacity: hudOpacity, transform: 'scale(0.85)', transformOrigin: 'bottom right' }}>
-            {/* Brass Bullets + Ammo / Reserve + Compact Active Weapon Switcher */}
-            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-              <button
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  GameBridge.triggerReloadInPhaser();
-                }}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#1c140e]/90 px-2 py-0.5 text-white shadow active:scale-95"
-                title="Reload (R)"
-              >
-                <span className="inline-flex gap-0.5">
-                  {[0, 1, 2].map((b) => (
-                    <span
-                      key={b}
-                      className="inline-block h-3 w-1.5 rounded-t-sm border border-[#140d07] bg-[#facc15]"
-                    />
-                  ))}
-                </span>
-                <span className="font-num text-xs sm:text-sm font-black tabular-nums">
-                  {hud.reloading
-                    ? `RLD ${Math.round(hud.reloadProgress * 100)}%`
-                    : `${hud.ammo} / ${hud.reserveAmmo}`}
-                </span>
-                <RotateCw className="h-3 w-3 text-[#facc15]" />
-              </button>
-
-              <button
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  GameBridge.cycleWeaponInPhaser();
-                }}
-                className="flex items-center gap-1.5 rounded-lg border-2 border-[#140d07] bg-[#291a0d]/90 px-2 py-0.5 text-[#fef3c7] shadow active:scale-95 hover:border-[#facc15]"
-                title="Tap to Switch Weapon (1-5 / Tab)"
-              >
-                {renderWeaponGlyph(activeSlot)}
-                <div className="flex flex-col items-start leading-none">
-                  <span className="max-w-[90px] truncate font-comic text-[10px] sm:text-xs text-[#fef08a]">
-                    {hud.weaponName}
-                  </span>
-                  <span className="font-num text-[9px] font-bold text-[#fde68a]/85">
-                    {hud.activeWeaponIdx + 1}/{Math.max(1, hud.unlockedWeapons.length)} SWAP
-                  </span>
-                </div>
-                {hud.weaponEvolved && <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#facc15]" />}
-              </button>
-            </div>
-
-
-        </div>
-      )}
       {/* BOTTOM CONTROLS (Clear Center View — Oversized 5-Slot Weapon Belt Removed) */}
       <div
         className={`flex items-end justify-between gap-2 ${isTouchDevice && leftHanded ? 'flex-row-reverse' : ''}`}
-        style={isTouchDevice && touchOffsetY > 0 ? { transform: `translateY(-${touchOffsetY}px)` } : undefined}
+        style={isTouchDevice ? { marginBottom: `min(${touchOffsetY}px, 7dvh)` } : undefined}
       >
         {/* BOTTOM-LEFT: Clean Semi-Transparent Left/Right OR Desktop Ability Info */}
         {isTouchDevice ? (
@@ -501,7 +412,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                 leftPtrRef.current = null;
                 setLeft(false);
               }}
-              style={{ width: moveSize, height: moveSize }}
+              style={{ width: moveSize, height: moveSize, maxWidth: '16vw', maxHeight: '18dvh' }}
               className={`flex items-center justify-center rounded-full border-2 border-white/60 text-white shadow-md transition-transform ${
                 leftHeld ? 'scale-95 bg-white/35' : 'bg-black/28'
               }`}
@@ -532,7 +443,7 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
                 rightPtrRef.current = null;
                 setRight(false);
               }}
-              style={{ width: moveSize, height: moveSize }}
+              style={{ width: moveSize, height: moveSize, maxWidth: '16vw', maxHeight: '18dvh' }}
               className={`flex items-center justify-center rounded-full border-2 border-white/60 text-white shadow-md transition-transform ${
                 rightHeld ? 'scale-95 bg-white/35' : 'bg-black/28'
               }`}
@@ -565,115 +476,126 @@ export const GameHUD: React.FC<Props> = ({ hud, onOpenPause }) => {
           </div>
         )}
 
-        {/* BOTTOM-RIGHT: Special Attack + Jump + Fire (or Desktop Alt-Fire) */}
-        {isTouchDevice ? (
-          <div className="pointer-events-auto flex items-end gap-2 touch-none select-none">
-            <div className="flex flex-col items-end gap-1.5">
-              {/* Special Attack Button */}
-              <button
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  GameBridge.triggerAbilityInPhaser();
-                }}
-                style={{ width: specialSize, height: specialSize }}
-                className={`relative flex items-center justify-center overflow-hidden rounded-full border-2 border-white/65 shadow-md ${
-                  hud.abilityReady ? 'bg-[#facc15]/60 text-[#140d07]' : 'bg-black/30 text-white/75'
-                }`}
-                aria-label="Special Attack"
-              >
-                {!hud.abilityReady && (
-                  <div
-                    className="absolute inset-x-0 bottom-0 bg-black/45"
-                    style={{ height: `${hud.abilityCooldownRatio * 100}%` }}
-                  />
-                )}
-                <Zap className="relative z-10 h-4 w-4" />
-              </button>
+        <div className="flex max-w-[48%] flex-col gap-1" style={{ alignItems: isTouchDevice && leftHanded ? 'flex-start' : 'flex-end' }}>
+          {hud.nearbyPrompt && (
+            <button
+              onClick={() => GameBridge.triggerInteractInPhaser()}
+              className="ink-btn pointer-events-auto min-h-9 rounded-lg bg-[#facc15] px-2 py-1 font-comic text-xs text-[#140d07]"
+            >
+              {hud.nearbyPrompt}
+            </button>
+          )}
+          {isTouchDevice && weaponControls}
+          {/* BOTTOM-RIGHT: Special Attack + Jump + Fire (or Desktop Alt-Fire) */}
+          {isTouchDevice ? (
+            <div className="pointer-events-auto flex items-end gap-2 touch-none select-none">
+              <div className="game-hud-action-buttons flex flex-col items-end gap-1.5">
+                {/* Special Attack Button */}
+                <button
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    GameBridge.triggerAbilityInPhaser();
+                  }}
+                  style={{ width: specialSize, height: specialSize, maxWidth: '16vw', maxHeight: '18dvh' }}
+                  className={`relative flex items-center justify-center overflow-hidden rounded-full border-2 border-white/65 shadow-md ${
+                    hud.abilityReady ? 'bg-[#facc15]/60 text-[#140d07]' : 'bg-black/30 text-white/75'
+                  }`}
+                  aria-label="Special Attack"
+                >
+                  {!hud.abilityReady && (
+                    <div
+                      className="absolute inset-x-0 bottom-0 bg-black/45"
+                      style={{ height: `${hud.abilityCooldownRatio * 100}%` }}
+                    />
+                  )}
+                  <Zap className="relative z-10 h-4 w-4" />
+                </button>
 
-              {/* Jump Button */}
+                {/* Jump Button */}
+                <button
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    jumpPtrRef.current = e.pointerId;
+                    try {
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                    } catch {
+                      // Ignore
+                    }
+                    GameBridge.mobileInput.jumpHeld = true;
+                    GameBridge.mobileInput.jumpQueued = true;
+                    setJumpHeld(true);
+                  }}
+                  onPointerUp={(e) => {
+                    if (jumpPtrRef.current === e.pointerId) {
+                      jumpPtrRef.current = null;
+                      GameBridge.mobileInput.jumpHeld = false;
+                      setJumpHeld(false);
+                    }
+                  }}
+                  onLostPointerCapture={(e) => { if (jumpPtrRef.current === e.pointerId) { jumpPtrRef.current = null; GameBridge.mobileInput.jumpHeld = false; setJumpHeld(false); } }}
+                  onPointerCancel={() => {
+                  jumpPtrRef.current = null;
+                    GameBridge.mobileInput.jumpHeld = false;
+                    setJumpHeld(false);
+                  }}
+                  style={{ width: jumpSize, height: jumpSize, maxWidth: '16vw', maxHeight: '18dvh' }}
+                  className={`flex items-center justify-center rounded-full border-2 border-white/60 text-white shadow-md transition-transform ${
+                    jumpHeld ? 'scale-95 bg-white/35' : 'bg-black/28'
+                  }`}
+                  aria-label="Jump"
+                >
+                  <ArrowUp className="h-5 w-5 stroke-[2.75]" />
+                </button>
+              </div>
+
+              {/* Fire Button */}
               <button
                 onPointerDown={(e) => {
                   e.preventDefault();
-                  jumpPtrRef.current = e.pointerId;
+                  firePtrRef.current = e.pointerId;
                   try {
                     e.currentTarget.setPointerCapture(e.pointerId);
                   } catch {
                     // Ignore
                   }
-                  GameBridge.mobileInput.jumpHeld = true;
-                  GameBridge.mobileInput.jumpQueued = true;
-                  setJumpHeld(true);
+                  GameBridge.mobileInput.fireHeld = true;
+                  GameBridge.mobileInput.manualFire = true;
+                  setFireHeld(true);
                 }}
                 onPointerUp={(e) => {
-                  if (jumpPtrRef.current === e.pointerId) {
-                    jumpPtrRef.current = null;
-                    GameBridge.mobileInput.jumpHeld = false;
-                    setJumpHeld(false);
+                  if (firePtrRef.current === e.pointerId) {
+                    firePtrRef.current = null;
+                    GameBridge.mobileInput.fireHeld = false;
+                    setFireHeld(false);
                   }
                 }}
-                onLostPointerCapture={(e) => { if (jumpPtrRef.current === e.pointerId) { jumpPtrRef.current = null; GameBridge.mobileInput.jumpHeld = false; setJumpHeld(false); } }}
+                onLostPointerCapture={(e) => { if (firePtrRef.current === e.pointerId) { firePtrRef.current = null; GameBridge.mobileInput.fireHeld = false; setFireHeld(false); } }}
                 onPointerCancel={() => {
-                jumpPtrRef.current = null;
-                  GameBridge.mobileInput.jumpHeld = false;
-                  setJumpHeld(false);
-                }}
-                style={{ width: jumpSize, height: jumpSize }}
-                className={`flex items-center justify-center rounded-full border-2 border-white/60 text-white shadow-md transition-transform ${
-                  jumpHeld ? 'scale-95 bg-white/35' : 'bg-black/28'
-                }`}
-                aria-label="Jump"
-              >
-                <ArrowUp className="h-5 w-5 stroke-[2.75]" />
-              </button>
-            </div>
-
-            {/* Fire Button */}
-            <button
-              onPointerDown={(e) => {
-                e.preventDefault();
-                firePtrRef.current = e.pointerId;
-                try {
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                } catch {
-                  // Ignore
-                }
-                GameBridge.mobileInput.fireHeld = true;
-                GameBridge.mobileInput.manualFire = true;
-                setFireHeld(true);
-              }}
-              onPointerUp={(e) => {
-                if (firePtrRef.current === e.pointerId) {
                   firePtrRef.current = null;
                   GameBridge.mobileInput.fireHeld = false;
                   setFireHeld(false);
-                }
-              }}
-              onLostPointerCapture={(e) => { if (firePtrRef.current === e.pointerId) { firePtrRef.current = null; GameBridge.mobileInput.fireHeld = false; setFireHeld(false); } }}
-              onPointerCancel={() => {
-                firePtrRef.current = null;
-                GameBridge.mobileInput.fireHeld = false;
-                setFireHeld(false);
-              }}
-              style={{ width: fireSize, height: fireSize, touchAction: 'none' }}
-              className={`pointer-events-auto relative z-50 flex flex-col items-center justify-center rounded-full border-2 border-white/75 shadow-lg transition-transform ${
-                fireHeld ? 'scale-95 bg-[#dc2626]/80' : 'bg-[#ef4444]/55'
-              }`}
-              aria-label="Fire"
-            >
-              <Flame className="h-5 w-5 text-[#fef08a]" />
-              <span className="font-comic text-[9px] text-white">FIRE</span>
-            </button>
-          </div>
-        ) : (
-          <div className="pointer-events-auto flex items-center gap-2">
-            <button
-              onClick={() => GameBridge.triggerSecondaryInPhaser()}
-              className="ink-btn flex h-12 items-center gap-1.5 rounded-xl bg-[#fb7185] px-3 font-comic text-sm text-[#140d07]"
-            >
-              <Flame className="h-4 w-4" /> ALT-FIRE [RMB]
-            </button>
-          </div>
-        )}
+                }}
+                style={{ width: fireSize, height: fireSize, maxWidth: '16vw', maxHeight: '18dvh', touchAction: 'none' }}
+                className={`pointer-events-auto relative z-50 flex flex-col items-center justify-center rounded-full border-2 border-white/75 shadow-lg transition-transform ${
+                  fireHeld ? 'scale-95 bg-[#dc2626]/80' : 'bg-[#ef4444]/55'
+                }`}
+                aria-label="Fire"
+              >
+                <Flame className="h-5 w-5 text-[#fef08a]" />
+                <span className="font-comic text-[9px] text-white">FIRE</span>
+              </button>
+            </div>
+          ) : (
+            <div className="pointer-events-auto flex items-center gap-2">
+              <button
+                onClick={() => GameBridge.triggerSecondaryInPhaser()}
+                className="ink-btn flex h-12 items-center gap-1.5 rounded-xl bg-[#fb7185] px-3 font-comic text-sm text-[#140d07]"
+              >
+                <Flame className="h-4 w-4" /> ALT-FIRE [RMB]
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
