@@ -17,7 +17,7 @@ import { TouchTutorialOverlay } from './components/TouchTutorialOverlay';
 import { UpgradeModal } from './components/UpgradeModal';
 import { WorldMapModal } from './components/WorldMapModal';
 import { ACHIEVEMENTS } from './game/data/achievements';
-import { CAMPAIGN_MAPS } from './game/data/maps';
+import { CAMPAIGN_MAPS, CLASSIC_MAPS } from './game/data/maps';
 import { STORY_SCENES } from './game/data/storyAndQuips';
 import { SoundEngine } from './game/audio/SoundEngine';
 import { GameBridge, MenuSceneryAction, RunResult, RunStartConfig } from './game/GameBridge';
@@ -332,8 +332,10 @@ export default function App() {
     GameBridge.onMenuAction(action);
   }, []);
 
-  const nextLevel = runResult?.victory && runResult.mode === 'story' && !runResult.isCampaignFinale && !lastRunCfg.practiceMode && !lastRunCfg.bossOnly
-    ? CAMPAIGN_MAPS.find((m, i) => i > 0 && CAMPAIGN_MAPS[i - 1].id === runResult.mapId && SaveManager.get().unlockedMaps.includes(m.id))
+  const progression = CAMPAIGN_MAPS.some(m => m.id === runResult?.mapId)
+    ? CAMPAIGN_MAPS : CLASSIC_MAPS.filter(m => m.id !== 'peaceful_pond');
+  const nextLevel = runResult?.victory && runResult.mode === 'story' && !lastRunCfg.practiceMode && !lastRunCfg.bossOnly
+    ? progression.find((m, i) => i > 0 && progression[i - 1].id === runResult.mapId)
     : undefined;
 
   const activeGameplay = inGame && !activeOverlay && !runResult && !upgradeChoices && !bossIntro && !storyScene && !showTutorial;
@@ -545,6 +547,8 @@ export default function App() {
           result={runResult}
           onRetry={() => launchRunDirect(lastRunCfg)}
           onNextLevel={nextLevel ? () => {
+            const save = SaveManager.get();
+            if (!save.unlockedMaps.includes(nextLevel.id)) { save.unlockedMaps.push(nextLevel.id); SaveManager.save(); }
             GameBridge.resetMobileInput();
             setRunResult(null);
             setHud(null);
