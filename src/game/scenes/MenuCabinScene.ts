@@ -215,6 +215,8 @@ export class MenuCabinScene extends Phaser.Scene {
   }
 
   private getIdleTexture(frameIdx: number): string {
+    const heroKey = `pink_hero_idle_${frameIdx % 2}`;
+    if (this.textures.exists(heroKey)) return heroKey;
     if (this.useIllustratedPete) {
       const idx = frameIdx % 4;
       const key = `art_pete_idle_${idx}`;
