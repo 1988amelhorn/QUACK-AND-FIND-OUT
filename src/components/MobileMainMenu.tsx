@@ -99,7 +99,8 @@ export const MobileMainMenu: React.FC<Props> = ({ onAction }) => {
           onClick={() => trigger('play')}
           className="ink-btn flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#ff7e1a] py-2 sm:py-3 font-comic text-2xl sm:text-3xl text-[#1a1109]"
         >
-          <Play className="h-6 w-6 fill-[#1a1109] sm:h-7 sm:w-7" /> PLAY NOW!
+          <Play className="h-6 w-6 fill-[#1a1109] sm:h-7 sm:w-7" />
+          <span className="flex flex-col items-center leading-none">PLAY NOW!<span className="mt-1 font-body text-[11px] font-bold">Created By A.M</span></span>
         </button>
 
         {/* Compact Bottom Action Row */}
