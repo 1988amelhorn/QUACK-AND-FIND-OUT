@@ -43,7 +43,7 @@ export const MobileMainMenu: React.FC<Props> = ({ onAction }) => {
             DUCK AROUND &amp; FIND OUT
           </h1>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-x-2 text-[10px] font-bold text-[#452710] sm:text-xs">
-            <span>PETE THE WHITE PEKIN DUCK</span>
+            <span>THE PINK BIKINI HERO</span>
             <span aria-hidden="true">·</span>
             <span className="font-num text-[#b45309]">BREAD {save.bread}</span>
             <span aria-hidden="true">·</span>
