@@ -370,6 +370,13 @@ export default function App() {
         </div>
       )}
 
+      {/* Subtle creator credit on the home screen */}
+      {bootDone && !inGame && !activeOverlay && !storyScene && !showTutorial && (
+        <div className="pointer-events-none fixed right-3 z-30 rounded bg-black/60 px-2 py-1 font-body text-[11px] font-semibold text-white/90" style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 8px)' }}>
+          Created By A.M
+        </div>
+      )}
+
       {/* Active Gameplay HUD */}
       {inGame && hud && !runResult && (
         <GameHUD
