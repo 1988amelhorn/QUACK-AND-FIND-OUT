@@ -131,7 +131,7 @@ export class MenuCabinScene extends Phaser.Scene {
       if (!this.textures.exists(reedTex)) return;
       const spr = this.add
         .image(0, 0, reedTex)
-        .setOrigin(0.5, 0.88)
+        .setOrigin(0.5, 0.96)
         .setDepth(8);
       if (idx % 2 === 1) spr.setFlipX(true);
       this.reedSprites.push({
@@ -255,6 +255,13 @@ export class MenuCabinScene extends Phaser.Scene {
         .setOrigin(0.5);
 
       const container = this.add.container(0, 0, [bg, inner, txt]).setDepth(25);
+      if (sp.primary) {
+        txt.setY(-9);
+        const credit = this.add.text(0, 17, 'Created By A.M', {
+          fontFamily: 'Arial, sans-serif', fontSize: '12px', fontStyle: 'bold', color: '#140d07',
+        }).setOrigin(0.5);
+        container.add(credit);
+      }
       container.setSize(w, h);
       container.setInteractive({ useHandCursor: true });
       container.on('pointerover', () => {
@@ -391,10 +398,10 @@ export class MenuCabinScene extends Phaser.Scene {
     });
 
     // 4. Pete / Selected Character (placed right above bottom menu zone so portrait & landscape frame him cleanly!)
-    const peteY = h * (isPortrait ? 0.64 : this.isCompactLayout ? 0.63 : 0.68);
+    const peteY = h * (isPortrait ? 0.70 : this.isCompactLayout ? 0.70 : 0.74);
     const peteX = w * 0.5;
     if (this.playerShadow) {
-      this.playerShadow.setPosition(peteX, peteY - 4);
+      this.playerShadow.setPosition(peteX, peteY);
     }
     if (this.playerSprite) {
       const targetH = Math.max(104, Math.min(168, h * (isPortrait ? 0.19 : 0.23)));
@@ -425,9 +432,8 @@ export class MenuCabinScene extends Phaser.Scene {
       this.updatePlayerTexture();
     }
     if (this.playerSprite && this.playerSprite.active) {
-      const basePeteY = h * (isPortrait ? 0.64 : this.isCompactLayout ? 0.63 : 0.68);
-      const breathe = Math.sin(t * 2.6) * 2.5;
-      this.playerSprite.setY(basePeteY + breathe + this.peteHopOffset);
+      const basePeteY = h * (isPortrait ? 0.70 : this.isCompactLayout ? 0.70 : 0.74);
+      this.playerSprite.setY(basePeteY + this.peteHopOffset);
     }
 
     // Shimmering pond glint
