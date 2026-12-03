@@ -251,12 +251,6 @@ export const GameHUD: React.FC<Props> = ({ hud, notices, interactive, onOpenPaus
               />
             </div>
 
-            {hud.damageFeedback && (
-              <div className={`game-hud-notice ${hud.damageFeedback.taken ? 'bg-[#fee2e2] text-[#7f1d1d]' : 'bg-[#fef08a] text-[#140d07]'}`}>
-                {hud.damageFeedback.taken ? `HP −${hud.damageFeedback.amount}` : `Hit ${hud.damageFeedback.amount}`}
-              </div>
-            )}
-
             {!isTouchDevice && weaponControls}
 
             {/* Active Power-Up Timers */}
@@ -271,6 +265,12 @@ export const GameHUD: React.FC<Props> = ({ hud, notices, interactive, onOpenPaus
                     {p.label} {Math.ceil(p.remainingSec)}s
                   </span>
                 ))}
+              </div>
+            )}
+
+            {hud.damageFeedback && (
+              <div className={`game-hud-notice ${hud.damageFeedback.taken ? 'bg-[#fee2e2] text-[#7f1d1d]' : 'bg-[#fef08a] text-[#140d07]'}`}>
+                {hud.damageFeedback.taken ? `HP −${hud.damageFeedback.amount}` : `Hit ${hud.damageFeedback.amount}`}
               </div>
             )}
           </div>

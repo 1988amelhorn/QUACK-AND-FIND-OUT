@@ -60,6 +60,12 @@
   line-height: 1.15;
 }
 
+@media (max-width: 480px) {
+  .game-hud-notices {
+    max-width: min(100%, 27vw);
+  }
+}
+
 @media (max-height: 480px) and (min-width: 520px) {
   .game-hud-corner {
     max-width: min(34%, 20rem);

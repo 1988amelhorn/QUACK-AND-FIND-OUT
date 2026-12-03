@@ -382,7 +382,7 @@ export default function App() {
           hud={hud}
           interactive={activeGameplay}
           notices={
-            <div aria-live="polite" className="flex max-w-full flex-col items-end gap-1">
+            <div aria-live="polite" className="game-hud-notices flex max-w-full flex-col items-end gap-1">
               {approachingBoss && (
                 <div className="game-hud-notice bg-[#fee2e2] text-[#7f1d1d]">
                   <strong>Boss · {approachingBoss.name}</strong>
