@@ -633,7 +633,7 @@ export class GameScene extends Phaser.Scene {
 
     this.playerShadow = this.add.ellipse(this.px, this.py + 30, 56, 16, 0x140d07, 0.32).setDepth(38);
     const pScale = this.charDef.scale || 1;
-    const initialTex = this.isIllustratedPete ? 'art_pete_idle_0' : `ss_char_${this.charDef.id}_idle_0`;
+    const initialTex = 'pink_hero_idle_0';
     this.playerSprite = this.add
       .sprite(this.px, this.py, this.textures.exists(initialTex) ? initialTex : `char_${this.charDef.id}_0`)
       .setOrigin(0.5, 0.85)
@@ -2562,6 +2562,7 @@ export class GameScene extends Phaser.Scene {
       else if (moving) texKey = `art_pete_run_${this.playerAnimFrame}`;
       else texKey = `art_pete_idle_${this.playerAnimFrame}`;
     }
+    texKey = `pink_hero_${this.inWater && this.hurtAnimTimer <= 0 ? 'swim' : pose}`;
     if (this.textures.exists(texKey) && this.playerSprite.texture.key !== texKey) {
       this.playerSprite.setTexture(texKey);
       const targetH = 82 * (this.charDef.scale || 1);
