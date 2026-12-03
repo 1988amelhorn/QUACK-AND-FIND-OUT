@@ -124,6 +124,47 @@ export class BootScene extends Phaser.Scene {
     generateAllPhaserTextures(this, (pct) => {
       GameBridge.onBootProgress(0.55 + pct * 0.45);
     });
+
+    // Pink bikini hero: animated transparent canvas sprites, independent of gameplay.
+    for (const pose of ['idle_0','idle_1','idle_2','idle_3','run_0','run_1','run_2','run_3','jump','fall','swim','hurt']) {
+      const tex = this.textures.createCanvas('pink_hero_'+pose, 120, 150);
+      if (!tex) continue;
+      const c = tex.context;
+      const run = pose.startsWith('run');
+      const phase = run ? Number(pose.slice(-1))*Math.PI/2 : 0;
+      const swing = run ? Math.sin(phase)*19 : 0;
+      const jump = pose === 'jump' || pose === 'fall' || pose === 'swim';
+      const skin = '#d89b79', edge = '#613e32', pink = '#ff078e';
+      const line = (pts:number[][], w:number, color:string) => {
+        c.beginPath(); c.moveTo(pts[0][0],pts[0][1]); pts.slice(1).forEach(p=>c.lineTo(p[0],p[1]));
+        c.lineCap='round'; c.lineJoin='round'; c.strokeStyle=edge;c.lineWidth=w+3;c.stroke();c.strokeStyle=color;c.lineWidth=w;c.stroke();
+      };
+      const oval = (x:number,y:number,rx:number,ry:number,color:string) => {
+        c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=color;c.fill();c.strokeStyle=edge;c.lineWidth=1.5;c.stroke();
+      };
+      const poly = (pts:number[][],color:string) => {c.beginPath();c.moveTo(pts[0][0],pts[0][1]);pts.slice(1).forEach(p=>c.lineTo(p[0],p[1]));c.closePath();c.fillStyle=color;c.fill();c.strokeStyle=edge;c.lineWidth=1.5;c.stroke();};
+      const bob = run ? Math.abs(Math.sin(phase))*3 : Number(pose.slice(-1))%2 || 0;
+      c.translate(0,-bob);
+      line([[49,83],[45+swing*.5,106],[42+swing, jump?117:137]],14,skin);
+      line([[69,83],[72-swing*.5,106],[75-swing,jump?119:137]],15,skin);
+      oval(46+swing,jump?118:139,10,4,skin);oval(79-swing,jump?120:139,10,4,skin);
+      line([[43,43],[29,62],[45+swing*.3,77]],12,skin);
+      oval(59,65,26,32,skin);
+      poly([[37,77],[59,86],[81,77],[67,96],[52,96]],pink);
+      line([[43,44],[52,28]],3,pink);line([[75,44],[66,28]],3,pink);
+      poly([[47,42],[35,61],[59,61]],pink);poly([[70,42],[59,61],[83,61]],pink);
+      oval(59,62,3,2,'#f6c4a5');oval(60,76,2,2,'#925c46');
+      line([[77,44],[89,58],[99,49+swing*.3]],12,skin);
+      oval(100,49+swing*.3,6,6,skin);
+      oval(60,25,17,20,skin);
+      oval(60,12,19,10,'#e9e6df');
+      c.strokeStyle='#b7b2ab';c.lineWidth=1;for(let i=0;i<5;i++){c.beginPath();c.moveTo(44+i*7,8);c.lineTo(48+i*6,17);c.stroke();}
+      oval(54,24,2,1.6,'#45352e');oval(66,24,2,1.6,'#45352e');
+      line([[60,25],[58,30],[62,30]],1.3,'#b67a61');
+      oval(60,35,5,pose==='hurt'?4:2,'#8e514a');
+      tex.refresh();
+    }
+
     GameBridge.onBootComplete();
     this.scene.start('MenuCabinScene');
   }
