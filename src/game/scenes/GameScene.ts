@@ -1068,7 +1068,32 @@ export class GameScene extends Phaser.Scene {
     });
   }
 
+  private mouseFireHeld = false;
+  private mouseFireQueued = false;
+
   private setupInputs(): void {
+    this.mouseFireHeld = false;
+    this.mouseFireQueued = false;
+    const canvas = this.game.canvas;
+    const down = (e: MouseEvent) => {
+      if (this.paused || this.runEnded) return;
+      if (e.button === 0) { this.mouseFireHeld = true; this.mouseFireQueued = true; }
+      if (e.button === 2) { e.preventDefault(); this.fireSecondary(); }
+    };
+    const up = (e: MouseEvent) => { if (e.button === 0) this.mouseFireHeld = false; };
+    const reset = () => { this.mouseFireHeld = false; this.mouseFireQueued = false; };
+    const context = (e: MouseEvent) => e.preventDefault();
+    canvas.addEventListener('mousedown', down);
+    canvas.addEventListener('contextmenu', context);
+    window.addEventListener('mouseup', up);
+    window.addEventListener('blur', reset);
+    this.events.once('shutdown', () => {
+      canvas.removeEventListener('mousedown', down);
+      canvas.removeEventListener('contextmenu', context);
+      window.removeEventListener('mouseup', up);
+      window.removeEventListener('blur', reset);
+      reset();
+    });
     const kb = this.input.keyboard!;
     this.keys = {
       left: kb.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
@@ -1106,6 +1131,7 @@ export class GameScene extends Phaser.Scene {
   private setupBridgeHooks(): void {
     GameBridge.setPausedInPhaser = (paused) => {
       this.paused = paused;
+      if (paused) { this.mouseFireHeld = false; this.mouseFireQueued = false; }
     };
     GameBridge.applyUpgradeInPhaser = (upg) => {
       this.applyUpgrade(upg);
@@ -2198,6 +2224,7 @@ export class GameScene extends Phaser.Scene {
     // Fire only from an explicit attack control. Movement and jump touches
     // must never trigger the weapon, even with an older saved autoShoot setting.
     const fireHeld =
+      this.mouseFireHeld || this.mouseFireQueued ||
       this.keys.fireJ.isDown ||
       this.keys.fireZ.isDown ||
       mob.fireHeld ||
@@ -2480,6 +2507,7 @@ export class GameScene extends Phaser.Scene {
     if (fireHeld) this.firePrimaryWeapon();
     // Consume a tap once, even if released before the next game frame.
     mob.manualFire = false;
+    this.mouseFireQueued = false;
 
     // Update Player Sprite & Visual Pose
     this.updatePlayerVisuals(dt, tSec);
